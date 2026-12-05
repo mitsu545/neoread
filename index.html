@@ -4,197 +4,172 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#070b18">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#26385a">
   <title>NeoRead</title>
   <meta name="apple-mobile-web-app-title" content="NeoRead">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
+    /* 読書手帳テーマ：藍の布表紙＋生成りの紙 */
+    :root {
+      --paper: #f8f5ee; --sheet: #fffdf8; --ink: #23272f; --mut: #6f7380; --mut2: #a19c90; --rule: #e6e0d3;
+      --ai: #26385a; --ai2: #1d2c48; --ai-tint: #e8ecf3; --gold: #cbb07a; --enji: #9b2f3a; --shu: #b23b3b;
+    }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { height: 100%; }
     body {
-      height: 100%;
-      background: #070b18;
-      color: #eef2ff;
-      font-family: 'Syne', -apple-system, 'Hiragino Sans', 'Yu Gothic', sans-serif;
-      -webkit-font-smoothing: antialiased;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-text-size-adjust: 100%;
-      touch-action: manipulation;
-      overflow: hidden;
+      height: 100%; background: var(--paper); color: var(--ink);
+      font-family: 'Zen Kaku Gothic New', -apple-system, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+      -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
+      touch-action: manipulation; overflow: hidden;
     }
     button { cursor: pointer; font-family: inherit; border: none; background: none; color: inherit; }
     input, textarea { font-family: inherit; }
     ::-webkit-scrollbar { display: none; }
     * { scrollbar-width: none; }
+    #root { height: calc(var(--vh, 1vh) * 100); display: flex; flex-direction: column; overflow: hidden; }
+    .mincho { font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif; }
 
-    #root {
-      height: calc(var(--vh, 1vh) * 100);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .content-area { flex: 1; overflow: hidden; position: relative; }
     .tab-panel { position: absolute; inset: 0; display: flex; flex-direction: column; }
-    .tab-panel.hidden { display: none; }
     .scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; flex: 1; }
-
-    .glass {
-      background: rgba(255,255,255,.042);
-      border: 1px solid rgba(255,255,255,.07);
-      border-radius: 22px;
-    }
-    .grad {
-      background: linear-gradient(130deg, #38bdf8 0%, #818cf8 50%, #f472b6 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .lbl { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(238,242,255,.28); }
-
-    .prog-track { height: 3px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
-    .prog-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg,#38bdf8,#f472b6); transition: width .5s ease; }
+    .glass { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 1px 0 var(--rule); }
+    .lbl { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--mut); }
 
     .inp {
-      width: 100%;
-      background: rgba(255,255,255,.042);
-      border: 1px solid rgba(255,255,255,.08);
-      border-radius: 14px;
-      padding: 13px 16px;
-      font-size: 16px;
-      color: #eef2ff;
-      outline: none;
-      -webkit-appearance: none;
-      transition: border-color .2s;
+      width: 100%; background: #fff; border: 1px solid var(--rule); border-radius: 8px;
+      padding: 13px 14px; font-size: 16px; color: var(--ink); outline: none; -webkit-appearance: none; transition: border-color .2s;
     }
-    .inp:focus { border-color: rgba(56,189,248,.4); }
-    .inp::placeholder { color: rgba(238,242,255,.2); }
+    .inp:focus { border-color: var(--ai); }
+    .inp::placeholder { color: #b3ada2; }
     textarea.inp { resize: none; line-height: 1.6; }
-
-    .btn-log {
-      width: 100%; padding: 20px 0; border-radius: 20px;
-      font-size: 18px; font-weight: 900; letter-spacing: 0.05em;
-      background: rgba(56,189,248,.1);
-      border: 1px solid rgba(56,189,248,.3);
-      color: #38bdf8;
-      box-shadow: 0 0 20px rgba(56,189,248,.15), inset 0 0 10px rgba(56,189,248,.05);
-      transition: all .2s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .btn-log:active { transform: scale(.96); background: rgba(56,189,248,.2); }
-    .btn-logged {
-      width: 100%; padding: 20px 0; border-radius: 20px;
-      font-size: 16px; font-weight: 800; letter-spacing: 0.05em;
-      background: rgba(255,255,255,.03);
-      border: 1px dashed rgba(255,255,255,.15);
-      color: rgba(238,242,255,.3);
-      cursor: not-allowed;
-    }
-    .btn-grad {
-      width: 100%; padding: 16px; border-radius: 18px;
-      font-weight: 800; font-size: 14px; color: white;
-      background: linear-gradient(130deg, #38bdf8 0%, #818cf8 50%, #f472b6 100%);
-      transition: transform .1s;
-    }
-    .btn-grad:active { transform: scale(.97); }
-    .btn-ghost {
-      width: 100%; padding: 12px 14px; border-radius: 14px;
-      font-size: 12px; font-weight: 600;
-      background: rgba(255,255,255,.05);
-      border: 1px solid rgba(255,255,255,.09);
-      color: rgba(238,242,255,.42);
-    }
-    .press { transition: transform .1s; }
-    /* 押しやすい大きなボタン（高さ44px以上） */
-    .act { flex: 1; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 800; }
-    .act-pri { background: linear-gradient(130deg, #38bdf8 0%, #818cf8 50%, #f472b6 100%); color: #fff; }
-    .act-sec { background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.25); color: #38bdf8; }
-    .act-sub { height: 42px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.05); color: rgba(238,242,255,.6); }
-    .step { width: 52px; height: 52px; flex-shrink: 0; border-radius: 14px; background: rgba(255,255,255,.07); font-size: 22px; font-weight: 900; }
+    textarea.lined-ta { background: repeating-linear-gradient(#fff 0 25px, var(--rule) 25px 26px); line-height: 26px; padding-top: 4px; }
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     input[type=number] { -moz-appearance: textfield; }
-    .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .press:active { transform: scale(.94); }
 
-    .chip {
-      display: inline-flex; align-items: center;
-      padding: 5px 10px; border-radius: 9px;
-      font-size: 11px; font-weight: 700; cursor: pointer;
-      transition: transform .1s;
+    .btn-grad {
+      width: 100%; padding: 15px; border-radius: 8px; font-weight: 800; font-size: 15px; color: #fff;
+      background: var(--ai); box-shadow: inset 0 -2px 0 var(--ai2); transition: transform .1s;
     }
-    .chip:active { transform: scale(.92); }
+    .btn-grad:active { transform: scale(.98); }
+    .btn-ghost {
+      width: 100%; padding: 12px 14px; border-radius: 8px; font-size: 13px; font-weight: 700;
+      background: #fff; border: 1px solid var(--rule); color: var(--mut);
+    }
+    .press { transition: transform .1s; }
+    .press:active { transform: scale(.96); }
+    /* 押しやすい大きなボタン（高さ44px以上） */
+    .act { flex: 1; height: 48px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 800; }
+    .act-pri { background: var(--ai); color: #fff; box-shadow: inset 0 -2px 0 var(--ai2); }
+    .act-sec { background: var(--ai-tint); border: 1px solid #d3dbe8; color: var(--ai); }
+    .act-sub { height: 42px; font-size: 13px; font-weight: 700; background: #f2eee5; color: var(--ink); }
+    .step { width: 52px; height: 52px; flex-shrink: 0; border-radius: 8px; background: #f2eee5; color: var(--ink); font-size: 22px; font-weight: 900; }
+    .clamp2, .clamp3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+    .clamp2 { -webkit-line-clamp: 2; }
+    .clamp3 { -webkit-line-clamp: 3; }
 
-    .modal-bg {
-      position: fixed; inset: 0; z-index: 80;
-      background: rgba(0,0,0,.78);
-      display: flex; align-items: flex-end;
-    }
-    .modal-bg.hidden { display: none; }
+    .modal-bg { position: fixed; inset: 0; z-index: 80; background: rgba(25,22,18,.45); display: flex; align-items: flex-end; }
     .sheet {
-      width: 100%;
-      background: #0f1628;
-      border: 1px solid rgba(255,255,255,.07);
-      border-bottom: none;
-      border-radius: 26px 26px 0 0;
-      padding: 24px 20px;
-      padding-bottom: calc(24px + env(safe-area-inset-bottom));
-      max-height: 88vh;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
+      width: 100%; background: var(--sheet); border-top: 4px solid var(--ai); border-radius: 16px 16px 0 0;
+      padding: 22px 20px; padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      max-height: 88vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
       animation: slideUp .28s cubic-bezier(.34,1.56,.64,1);
     }
+    .sheet-title { font-size: 19px; font-weight: 800; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .sheet-title small { font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 12px; color: var(--mut); font-weight: 500; }
+    .after-note { font-size: 12px; color: var(--enji); text-align: center; font-weight: 700; margin-top: 10px; }
 
-    .bottom-nav {
-      flex-shrink: 0;
-      background: rgba(7,11,24,.97);
-      border-top: 1px solid rgba(255,255,255,.05);
-      display: flex;
-      padding-bottom: env(safe-area-inset-bottom);
+    .bottom-nav { flex-shrink: 0; background: var(--sheet); border-top: 1px solid var(--rule); display: flex; padding-bottom: env(safe-area-inset-bottom); }
+    .nav-btn { flex: 1; padding: 9px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: transparent; border: none; }
+    .nav-btn span { font-size: 11px; font-weight: 700; }
+    .nav-btn .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ai); }
+
+    .cover { width: 46px; height: 64px; border-radius: 3px; object-fit: cover; flex-shrink: 0; }
+
+    /* 手帳の表紙（ホーム上部） */
+    .techo-cover {
+      position: relative; z-index: 2; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center;
+      padding: calc(env(safe-area-inset-top) + 18px) 22px 18px; color: var(--gold);
+      background: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px),
+                  repeating-linear-gradient(-45deg, rgba(0,0,0,.07) 0 2px, transparent 2px 5px), var(--ai);
+      border-bottom: 3px solid var(--ai2);
     }
-    .nav-btn {
-      flex: 1; padding: 9px 0 6px;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      transition: opacity .2s;
-      background: transparent;
-      border: none;
-    }
-    .nav-btn span { font-size: 10px; font-weight: 700; }
-    .nav-btn .dot { width: 4px; height: 4px; border-radius: 50%; background: #38bdf8; }
-    .nav-btn.inactive { opacity: .4; }
+    .techo-cover::after { content: ''; position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 7px); bottom: 7px; border: 1px solid rgba(203,176,122,.4); border-radius: 4px; pointer-events: none; }
+    .techo-logo { font-size: 25px; font-weight: 800; letter-spacing: .06em; line-height: 1.1; }
+    .techo-sub { font-size: 11px; letter-spacing: .14em; opacity: .85; margin-top: 3px; }
+    .techo-gear { position: relative; z-index: 1; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.12); font-size: 16px; display: grid; place-items: center; }
+    .himo { position: absolute; right: 4px; top: 100%; width: 8px; height: 76px; background: var(--enji); clip-path: polygon(0 0,100% 0,100% 100%,50% 88%,0 100%); pointer-events: none; }
 
-    .cover { width: 46px; height: 64px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
-    .cover-ph { width: 46px; height: 64px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    /* 月間カレンダー */
+    .mcal-head { display: flex; align-items: center; gap: 4px; border-bottom: 1.5px solid var(--ai); padding-bottom: 6px; margin-bottom: 8px; }
+    .mcal-nav { width: 34px; height: 34px; border-radius: 6px; font-size: 22px; color: var(--ai); display: grid; place-items: center; }
+    .mcal-nav:disabled { opacity: .2; }
+    .mcal-title { font-size: 21px; font-weight: 800; color: var(--ai); line-height: 1; }
+    .mcal-title small { font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 11px; color: var(--mut); font-weight: 500; margin-left: 4px; }
+    .mcal-count { margin-left: auto; font-size: 12px; color: var(--mut); }
+    .mcal-count b { font-size: 20px; color: var(--ink); margin: 0 2px; }
+    .mcal { display: grid; grid-template-columns: repeat(7, 1fr); border-left: 1px solid var(--rule); border-top: 1px solid var(--rule); }
+    .mcal > * { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); height: 40px; display: grid; place-items: center; font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .mcal .w { height: 22px; font-size: 11px; font-weight: 700; color: var(--mut); background: var(--ai-tint); }
+    .mcal .w.su { color: #b04a4a; }
+    .mcal .d { position: relative; background: transparent; }
+    .mcal .d span { position: relative; }
+    .mcal .d:disabled { color: #c9c3b7; }
+    .mcal .d.y::before { content: ''; position: absolute; width: 30px; height: 30px; border-radius: 50%; background: var(--ai); }
+    .mcal .d.y span { color: #fff; font-weight: 700; }
+    .mcal .d.t { box-shadow: inset 0 0 0 2px var(--enji); }
+    .mcal .d.t:not(.y) span { color: var(--enji); font-weight: 800; }
+    .streak-row { display: flex; justify-content: space-around; margin-top: 10px; font-size: 12px; color: var(--mut); }
+    .streak-row b { font-size: 19px; color: var(--ink); margin: 0 3px; }
+    .cal-hint { font-size: 11px; color: var(--mut2); text-align: center; margin-top: 6px; }
 
-    .safe-top { padding-top: env(safe-area-inset-top); }
+    /* 罫線と余白線のある紙 */
+    .lined { position: relative; background: repeating-linear-gradient(var(--sheet) 0 25px, var(--rule) 25px 26px); border: 1px solid var(--rule); border-radius: 6px; padding: 0 14px 0 48px; line-height: 26px; }
+    .lined::before { content: ''; position: absolute; left: 40px; top: 0; bottom: 0; width: 1px; background: #e3a7a7; }
+    .lined .margin-date { position: absolute; left: 2px; top: 4px; width: 36px; text-align: center; font-size: 11px; line-height: 1.4; color: var(--mut); }
 
-    /* === HEATMAP === */
-    .hm-cell {
-      width: 11px; height: 11px; border-radius: 2px;
-      flex-shrink: 0;
-    }
+    /* 本 */
+    .spine { width: 30px; height: 44px; flex-shrink: 0; border-radius: 2px 5px 5px 2px; position: relative; box-shadow: inset 4px 0 0 rgba(0,0,0,.18); }
+    .spine.lg { width: 46px; height: 64px; }
+    .spine::after { content: ''; position: absolute; left: 9px; right: 5px; top: 9px; height: 1px; background: var(--gold); box-shadow: 0 4px 0 var(--gold); opacity: .85; }
+    .bk-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    .bk-row:last-child { border-bottom: none; }
+    .bk-title { font-weight: 800; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bk-author { font-size: 12px; color: var(--mut); margin-top: 1px; }
+    .bk-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--mut); }
+    .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: var(--ai-tint); color: var(--ai); }
+    .seal { flex-shrink: 0; width: 42px; height: 42px; border: 2px solid var(--shu); color: var(--shu); border-radius: 4px; font-size: 11px; font-weight: 800; line-height: 1.15; display: grid; place-items: center; text-align: center; transform: rotate(-6deg); }
+    .motive { font-size: 13px; margin-top: 10px; padding: 8px 10px; background: var(--ai-tint); border-radius: 6px; line-height: 1.5; }
+    .review { margin-top: 10px; padding: 8px 10px; background: #f9f0ea; border-left: 3px solid var(--enji); border-radius: 0 6px 6px 0; }
+    .stars { color: #c08a2e; letter-spacing: 2px; font-size: 14px; }
+    .stars span { color: #dcd5c8; }
+    .memo-line { border-left: 2px solid var(--ai); padding-left: 10px; margin-top: 10px; }
+    .memo-line p { font-size: 14px; line-height: 1.65; }
+    .memo-pg { color: var(--ai); font-weight: 800; margin-right: 6px; }
 
-    /* === STAT CARD === */
-    .stat-num {
-      font-size: 36px; font-weight: 900; line-height: 1;
-      background: linear-gradient(130deg, #38bdf8 0%, #818cf8 50%, #f472b6 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
+    /* 本棚の見出しとインデックスタブ */
+    .shelf-head { flex-shrink: 0; display: flex; justify-content: space-between; align-items: flex-end; padding: calc(env(safe-area-inset-top) + 18px) 16px 0; }
+    .shelf-title { font-size: 26px; font-weight: 800; line-height: 1; }
+    .add-btn { padding: 10px 14px; border-radius: 8px; background: var(--ai); color: #fff; font-weight: 800; font-size: 13px; box-shadow: inset 0 -2px 0 var(--ai2); }
+    .idx-tabs { flex-shrink: 0; display: flex; gap: 4px; padding: 14px 16px 0; border-bottom: 2px solid var(--ai); }
+    .idx { padding: 10px 16px 8px; border-radius: 8px 8px 0 0; font-size: 14px; font-weight: 700; color: var(--mut); background: var(--ai-tint); }
+    .idx.on { background: var(--ai); color: #fff; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-btn { padding: 9px 12px; border-radius: 6px; border: 1px solid var(--rule); background: #fff; font-size: 13px; font-weight: 700; color: var(--mut); }
+    .chip-btn.sel { background: var(--ai); border-color: var(--ai); color: #fff; }
+    .folio { text-align: center; font-size: 12px; color: var(--mut); letter-spacing: .12em; margin-top: 20px; }
 
     .star-btn { cursor: pointer; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
     .star-btn:active { transform: scale(0.9); }
-
     @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes flash { 0% { opacity: .75; } 100% { opacity: 0; } }
-
     .anim-fadein { animation: fadeIn .2s ease-out; }
-    hr.soft { border: none; border-top: 1px solid rgba(255,255,255,.055); margin: 14px 0; }
+    hr.soft { border: none; border-top: 1px solid var(--rule); margin: 14px 0; }
+    @media (prefers-reduced-motion: reduce) { .sheet, .anim-fadein { animation: none; } }
   </style>
 </head>
 <body>
@@ -266,7 +241,8 @@ function calcOverallRate(readDates) {
 const SK = 'neoread_v3';
 const DEFS = {
   readDates: [],
-  books: []
+  books: [],
+  journal: {}   // { 'YYYY-MM-DD': { text, bookId, at } } その日読んで感じたこと
 };
 
 function loadData() {
@@ -276,7 +252,8 @@ function loadData() {
     var parsed = JSON.parse(cur);
     return {
       readDates: parsed.readDates || [],
-      books: parsed.books || []
+      books: parsed.books || [],
+      journal: parsed.journal || {}
     };
   } catch(e) { return Object.assign({}, DEFS); }
 }
@@ -367,260 +344,217 @@ var SvgIcon = {
 };
 
 /* ════════════════════════════════
-   RECENT TIMELINE
-   直近4日間（3日前→今日）を1本のタイムラインで表示
-   各日タップでON/OFF切り替え
+   日付まわりの道具（JST基準）
 ════════════════════════════════ */
-function RecentTimeline(props) {
-  var readDates = props.readDates;
-  var onToggle  = props.onToggle;
-  var _flashIso = useState(null);
-  var flashIso = _flashIso[0], setFlashIso = _flashIso[1];
-
-  // JST基準で今日〜3日前の4日分を生成（古い順）
-  var todayBase = new Date(Date.now() + 9 * 3600 * 1000);
-  todayBase.setUTCHours(0, 0, 0, 0);
-  var dateSet = {};
-  (readDates || []).forEach(function(d) { dateSet[d] = true; });
-
-  var days = [];
-  var WEEK = ['日','月','火','水','木','金','土'];
-  for (var i = 3; i >= 0; i--) {
-    var d = new Date(todayBase);
-    d.setUTCDate(d.getUTCDate() - i);
-    var iso = d.toISOString().slice(0, 10);
-    days.push({
-      iso: iso,
-      hit: !!dateSet[iso],
-      isToday: i === 0,
-      monthDay: (d.getUTCMonth() + 1) + '/' + d.getUTCDate(),
-      dow: WEEK[d.getUTCDay()]
-    });
+var WEEK = ['日','月','火','水','木','金','土'];
+function addDaysISO(iso, n) {
+  var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
+}
+// これまでの最高連続日数
+function calcBest(readDates) {
+  var u = {}; (readDates || []).forEach(function(d) { u[d] = true; });
+  var s = Object.keys(u).sort(), best = 0, cur = 0;
+  for (var i = 0; i < s.length; i++) {
+    cur = (i > 0 && addDaysISO(s[i - 1], 1) === s[i]) ? cur + 1 : 1;
+    if (cur > best) best = cur;
   }
+  return best;
+}
+// 1年の何日目か（ホーム下のページ番号に使う）
+function dayOfYear(iso) {
+  return Math.round((new Date(iso + 'T12:00:00Z') - new Date(iso.slice(0, 4) + '-01-01T12:00:00Z')) / 86400000) + 1;
+}
+function fmtMD(iso) { return parseInt(iso.slice(5, 7), 10) + '/' + parseInt(iso.slice(8, 10), 10); }
+function dowOf(iso) { return WEEK[new Date(iso + 'T12:00:00Z').getUTCDay()]; }
+// 本ごとの背表紙の色（idから決まるので毎回同じ色）
+function spineColor(id) {
+  var c = ['#26385a', '#5b7395', '#7a3b45', '#3c5a4c', '#8a6a3a'], h = 0;
+  String(id).split('').forEach(function(ch) { h = (h * 31 + ch.charCodeAt(0)) % 997; });
+  return c[h % c.length];
+}
 
-  function handleTap(iso) {
-    setFlashIso(iso);
-    onToggle(iso);
-    setTimeout(function() { setFlashIso(null); }, 350);
-  }
-
+/* ════════════════════════════════
+   月間カレンダー（読んだ日を藍の丸で塗る）
+════════════════════════════════ */
+function MonthCalendar(props) {
+  var readSet = props.readSet, today = props.today;
+  var _off = useState(0); var off = _off[0], setOff = _off[1];   // 0 = 今月、-1 = 先月…
+  var first = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1 + off, 1, 12));
+  var yy = first.getUTCFullYear(), mm = first.getUTCMonth();
+  var days = new Date(Date.UTC(yy, mm + 1, 0, 12)).getUTCDate();
+  var cells = [];
+  for (var i = 0; i < first.getUTCDay(); i++) cells.push(null);
+  for (var d = 1; d <= days; d++) cells.push(yy + '-' + String(mm + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'));
+  while (cells.length % 7) cells.push(null);
+  var hits = cells.filter(function(c) { return c && readSet[c]; }).length;
   return html`
-    <div style=${{ position: 'relative', padding: '12px 4px 6px' }}>
-      <!-- 接続ライン（背景） -->
-      <div style=${{
-        position: 'absolute',
-        top: '54px',
-        left: '12%',
-        right: '12%',
-        height: '2px',
-        background: 'rgba(255,255,255,.07)',
-        zIndex: '0'
-      }}></div>
-      <!-- 接続ライン（達成部分のみハイライト） -->
-      ${(function() {
-        // 連続して達成している左端と右端を見つける
-        var firstHit = -1, lastHit = -1;
-        days.forEach(function(d, i) { if (d.hit) { if (firstHit < 0) firstHit = i; lastHit = i; } });
-        if (firstHit < 0 || firstHit === lastHit) return null;
-        // 4等分なので、各ノードの中心位置は 12.5%, 37.5%, 62.5%, 87.5%
-        var centers = [12.5, 37.5, 62.5, 87.5];
-        return html`
-          <div style=${{
-            position: 'absolute',
-            top: '54px',
-            left: centers[firstHit] + '%',
-            width: (centers[lastHit] - centers[firstHit]) + '%',
-            height: '2px',
-            background: 'linear-gradient(90deg, #38bdf8, #818cf8)',
-            boxShadow: '0 0 8px rgba(56,189,248,.5)',
-            zIndex: '1'
-          }}></div>
-        `;
-      })()}
-
-      <!-- 4ノード -->
-      <div style=${{ position: 'relative', zIndex: '2', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px' }}>
-        ${days.map(function(d) {
-          var isFlash = flashIso === d.iso;
-          return html`
-            <button key=${d.iso} onClick=${function() { handleTap(d.iso); }} style=${{
-              background: 'transparent', border: 'none', padding: '4px 0',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
-              cursor: 'pointer'
-            }}>
-              <!-- 日付ラベル -->
-              <div style=${{ textAlign: 'center' }}>
-                <div style=${{
-                  fontSize: '11px',
-                  fontWeight: '800',
-                  color: d.isToday ? '#38bdf8' : 'rgba(238,242,255,.55)',
-                  letterSpacing: '0.02em'
-                }}>${d.monthDay}</div>
-                <div style=${{
-                  fontSize: '9px',
-                  color: d.isToday ? 'rgba(56,189,248,.7)' : 'rgba(238,242,255,.3)',
-                  fontWeight: '700',
-                  marginTop: '1px'
-                }}>${d.isToday ? 'TODAY' : d.dow}</div>
-              </div>
-              <!-- ノード（円） -->
-              <div style=${{
-                width: '28px', height: '28px', borderRadius: '50%',
-                background: d.hit
-                  ? 'linear-gradient(135deg, #38bdf8, #818cf8)'
-                  : 'rgba(255,255,255,.04)',
-                border: d.hit
-                  ? 'none'
-                  : d.isToday
-                    ? '2px dashed rgba(56,189,248,.55)'
-                    : '1.5px solid rgba(255,255,255,.12)',
-                boxShadow: d.hit
-                  ? '0 0 12px rgba(56,189,248,.5), inset 0 1px 0 rgba(255,255,255,.25)'
-                  : 'none',
-                transition: 'transform .15s, box-shadow .15s',
-                transform: isFlash ? 'scale(1.25)' : 'scale(1)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'white', fontSize: '14px', fontWeight: '900'
-              }}>
-                ${d.hit ? '✓' : ''}
-              </div>
-              <!-- ステータスラベル -->
-              <div style=${{
-                fontSize: '9px',
-                fontWeight: '700',
-                color: d.hit ? '#38bdf8' : 'rgba(238,242,255,.25)'
-              }}>${d.hit ? '記録済み' : '未記録'}</div>
-            </button>
-          `;
+    <div className="glass" style=${{ padding: '12px 12px 10px', marginBottom: '14px' }}>
+      <div className="mcal-head">
+        <button className="mcal-nav press" onClick=${function() { setOff(off - 1); }} aria-label="前の月">‹</button>
+        <div className="mincho mcal-title">${mm + 1}月<small>${yy}</small></div>
+        <button className="mcal-nav press" onClick=${function() { setOff(off + 1); }} disabled=${off >= 0} aria-label="次の月">›</button>
+        <div className="mcal-count">${off === 0 ? '今月 ' : ''}<b className="mincho">${hits}</b>日読んだ</div>
+      </div>
+      <div className="mcal">
+        ${WEEK.map(function(w) { return html`<span key=${w} className=${'w' + (w === '日' ? ' su' : '')}>${w}</span>`; })}
+        ${cells.map(function(c, i) {
+          if (!c) return html`<span key=${'e' + i}></span>`;
+          return html`<button key=${c} className=${'d' + (readSet[c] ? ' y' : '') + (c === today ? ' t' : '')}
+            disabled=${c > today} onClick=${function() { props.onDay(c); }}><span>${parseInt(c.slice(8), 10)}</span></button>`;
         })}
       </div>
-
-      <p style=${{ fontSize: '10px', color: 'rgba(238,242,255,.3)', textAlign: 'center', marginTop: '14px' }}>
-        💡 各日をタップして記録ON/OFF
-      </p>
+      ${props.footer}
     </div>
   `;
 }
 
 /* ════════════════════════════════
-   HOME TAB
+   今日の記録（本を選ぶ＋感じたことを書く）
+════════════════════════════════ */
+function JournalSheet(props) {
+  var entry = props.entry || {}, reading = props.reading, today = props.today;
+  var _t = useState(entry.text || ''); var text = _t[0], setText = _t[1];
+  // 初めて書くときは読中の1冊目を選んでおく（「選ばない」も押せる）
+  var _b = useState(props.entry ? (entry.bookId || '') : (reading[0] ? reading[0].id : ''));
+  var bookId = _b[0], setBookId = _b[1];
+  return html`
+    <div className="modal-bg" onClick=${props.onClose}>
+      <div className="sheet" onClick=${function(e) { e.stopPropagation(); }}>
+        <h3 className="mincho sheet-title">${parseInt(today.slice(5, 7), 10)}月${parseInt(today.slice(8), 10)}日の記録<small>${dowOf(today)}曜日</small></h3>
+        ${reading.length > 0 && html`
+          <p className="lbl" style=${{ marginBottom: '8px' }}>どの本を読みましたか？（選ばなくてもOK）</p>
+          <div className="chips" style=${{ marginBottom: '16px' }}>
+            ${reading.map(function(b) { return html`<button key=${b.id} className=${'chip-btn press' + (bookId === b.id ? ' sel' : '')} onClick=${function() { setBookId(b.id); }}>${b.title}</button>`; })}
+            <button className=${'chip-btn press' + (bookId === '' ? ' sel' : '')} onClick=${function() { setBookId(''); }}>選ばない</button>
+          </div>
+        `}
+        <p className="lbl" style=${{ marginBottom: '8px' }}>今日読んで感じたこと</p>
+        <textarea value=${text} onInput=${function(e) { setText(e.target.value); }} rows="6" className="inp lined-ta"
+          placeholder="心に残ったこと、考えたことを自由に（空のままでもOK）" style=${{ marginBottom: '16px' }}></textarea>
+        <button className="btn-grad press" onClick=${function() { props.onSave({ text: text.trim(), bookId: bookId, at: new Date().toISOString() }); }}>
+          ${props.done ? '保存する' : '記録する'}
+        </button>
+        ${!props.done && html`<p className="after-note">記録すると 連続${props.nextStreak}日 になります</p>`}
+        <div style=${{ height: '8px' }}></div>
+      </div>
+    </div>
+  `;
+}
+
+/* 感想の一覧（新しい順） */
+function JournalList(props) {
+  return html`
+    <div className="modal-bg" onClick=${props.onClose}>
+      <div className="sheet" onClick=${function(e) { e.stopPropagation(); }}>
+        <h3 className="mincho sheet-title">感想の記録<small>${props.entries.length}件</small></h3>
+        ${props.entries.map(function(k) {
+          var e = props.journal[k], t = e.bookId ? props.titleOf(e.bookId) : '';
+          return html`
+            <div key=${k} className="lined" style=${{ marginBottom: '10px', paddingTop: '0', paddingBottom: '0' }}>
+              <span className="margin-date">${fmtMD(k)}<br />${dowOf(k)}</span>
+              ${t && html`<p className="lbl" style=${{ lineHeight: '26px' }}>${t}</p>`}
+              <p className="mincho" style=${{ fontSize: '15px', whiteSpace: 'pre-wrap' }}>${e.text}</p>
+            </div>
+          `;
+        })}
+        <button className="btn-grad press" onClick=${props.onClose} style=${{ marginTop: '6px' }}>閉じる</button>
+        <div style=${{ height: '8px' }}></div>
+      </div>
+    </div>
+  `;
+}
+
+/* ════════════════════════════════
+   HOME TAB（読書手帳）
 ════════════════════════════════ */
 function HomeTab(props) {
-  var data = props.data, onSettings = props.onSettings, onToggle = props.onToggle;
-
+  var data = props.data, onPatch = props.onPatch;
   var today = jstISO();
-  var done = (data.readDates || []).indexOf(today) >= 0;
-  var totalDays = useMemo(function() {
-    var u = {}; (data.readDates || []).forEach(function(d) { u[d] = true; }); return Object.keys(u).length;
-  }, [data.readDates]);
-  var streak = useMemo(function() { return calcStreak(data.readDates); }, [data.readDates]);
-  var overallStat = useMemo(function() { return calcOverallRate(data.readDates); }, [data.readDates]);
+  var dates = data.readDates || [], journal = data.journal || {}, books = data.books || [];
+  var readSet = useMemo(function() { var u = {}; dates.forEach(function(d) { u[d] = true; }); return u; }, [dates]);
+  var done = !!readSet[today];
+  var streak = useMemo(function() { return calcStreak(dates); }, [dates]);
+  var best = useMemo(function() { return calcBest(dates); }, [dates]);
+  var reading = books.filter(function(b) { return b.status === 'reading'; });
+  var entries = Object.keys(journal).filter(function(k) { return journal[k] && journal[k].text; }).sort().reverse();
+  var latest = entries[0];
+  var _sheet = useState(false); var sheet = _sheet[0], setSheet = _sheet[1];
+  var _list  = useState(false); var list = _list[0], setList = _list[1];
 
-  var active = null;
-  for (var i = 0; i < (data.books || []).length; i++) {
-    if (data.books[i].status === 'reading') { active = data.books[i]; break; }
+  // 今日 → 記録画面を開く／過去の日 → 記録のつけ外し
+  function onDay(iso) {
+    if (iso === today) { setSheet(true); return; }
+    onPatch({ readDates: readSet[iso] ? dates.filter(function(d) { return d !== iso; }) : dates.concat([iso]) });
   }
-
-  function handleToggle(iso) {
-    var dates = data.readDates || [];
-    var newDates = dates.indexOf(iso) >= 0
-      ? dates.filter(function(d) { return d !== iso; })
-      : dates.concat([iso]);
-    onToggle(newDates);
+  function saveEntry(entry) {
+    var j = Object.assign({}, journal);
+    if (entry.text || entry.bookId) j[today] = entry; else delete j[today];
+    var u = { journal: j };
+    if (!done) u.readDates = dates.concat([today]);
+    onPatch(u);
+    setSheet(false);
   }
-
-  // Logボタン用：今日を記録に追加（既に記録済みなら何もしない）
-  var _flash = useState(false);
-  var flash = _flash[0], setFlash = _flash[1];
-  function tapLog() {
-    if (done) return;
-    setFlash(true);
-    setTimeout(function() {
-      setFlash(false);
-      handleToggle(today);
-    }, 440);
-  }
+  function titleOf(id) { var b = books.find(function(x) { return x.id === id; }); return b ? b.title : ''; }
 
   return html`
-    <div className="tab-panel safe-top">
-      ${flash && html`
-        <div style=${{
-          position: 'fixed', inset: '0', zIndex: '99', pointerEvents: 'none',
-          background: 'linear-gradient(130deg,rgba(56,189,248,.42),rgba(244,114,182,.35))',
-          animation: 'flash .44s ease-out forwards'
-        }}></div>
-      `}
-      <!-- Header -->
-      <div style=${{ padding: '12px 20px 8px', flexShrink: '0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <div className="tab-panel">
+      <div className="techo-cover">
         <div>
-          <h1 className="grad" style=${{ fontSize: '28px', fontWeight: '900', letterSpacing: '-.5px', lineHeight: '1' }}>NeoRead</h1>
-          <p style=${{ fontSize: '11px', color: 'rgba(56,189,248,.8)', marginTop: '4px', fontWeight: '800', letterSpacing: '0.05em' }}>1-Line Reading Log</p>
+          <div className="mincho techo-logo">NeoRead</div>
+          <div className="techo-sub">読書手帳 ・ ${today.slice(0, 4)}</div>
         </div>
-        <button className="glass press" onClick=${onSettings} style=${{ width: '38px', height: '38px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>⚙️</button>
+        <button className="techo-gear press" onClick=${props.onSettings} aria-label="設定">⚙️</button>
+        <span className="himo"></span>
       </div>
 
-      <div className="scroll" style=${{ padding: '4px 16px 32px' }}>
-
-        <!-- Stats Dashboard -->
-        <div className="glass" style=${{ padding: '16px 18px', marginBottom: '12px' }}>
-          <p className="lbl" style=${{ marginBottom: '12px' }}>Dashboard</p>
-          <div style=${{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-            <!-- 総達成日数 -->
-            <div style=${{ textAlign: 'center', padding: '14px 8px', background: 'rgba(56,189,248,.06)', borderRadius: '14px', border: '1px solid rgba(56,189,248,.1)' }}>
-              <div className="stat-num">${totalDays}</div>
-              <div className="lbl" style=${{ marginTop: '4px', fontSize: '9px' }}>総達成日数</div>
-            </div>
-            <!-- 連続日数 -->
-            <div style=${{ textAlign: 'center', padding: '14px 8px', background: 'rgba(129,140,248,.06)', borderRadius: '14px', border: '1px solid rgba(129,140,248,.1)' }}>
-              <div className="stat-num" style=${{ background: 'linear-gradient(130deg,#818cf8,#f472b6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>${streak}</div>
-              <div className="lbl" style=${{ marginTop: '4px', fontSize: '9px' }}>連続日数</div>
-            </div>
-            <!-- 達成率（全体） -->
-            <div style=${{ textAlign: 'center', padding: '14px 8px', background: 'rgba(244,114,182,.06)', borderRadius: '14px', border: '1px solid rgba(244,114,182,.1)' }}>
-              <div className="stat-num" style=${{ background: 'linear-gradient(130deg,#f472b6,#fb923c)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', fontSize: '28px' }}>${overallStat.rate}<span style=${{ fontSize: '16px' }}>%</span></div>
-              <div className="lbl" style=${{ marginTop: '4px', fontSize: '9px' }}>達成率</div>
-            </div>
+      <div className="scroll" style=${{ padding: '14px 16px 28px' }}>
+        <${MonthCalendar} readSet=${readSet} today=${today} onDay=${onDay} footer=${html`
+          <div className="streak-row">
+            <span>連続<b className="mincho">${streak}</b>日</span>
+            <span>最高<b className="mincho">${best}</b>日</span>
+            <span>合計<b className="mincho">${Object.keys(readSet).length}</b>日</span>
           </div>
-        </div>
+          <p className="cal-hint">過去の日をタップすると、記録をつけたり外したりできます</p>
+        `} />
 
-        <!-- Recent Timeline Card -->
-        <div className="glass" style=${{ padding: '16px 14px', marginBottom: '12px' }}>
-          <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span className="lbl">Recent 4 Days</span>
-            <span style=${{ fontSize: '10px', color: 'rgba(238,242,255,.3)' }}>3日前 → 今日</span>
+        <button className="btn-grad press" onClick=${function() { setSheet(true); }}>
+          ${done ? '✓ 今日の感想を見る・直す' : '今日読んだ ・ 感想を書く'}
+        </button>
+
+        ${latest ? html`
+          <div className="lined" style=${{ marginTop: '14px' }}>
+            <span className="margin-date">${fmtMD(latest)}</span>
+            <p className="lbl" style=${{ lineHeight: '26px' }}>最近の感想</p>
+            <p className="mincho clamp3" style=${{ fontSize: '15px' }}>${journal[latest].text}</p>
+            ${titleOf(journal[latest].bookId) && html`<p className="lbl" style=${{ lineHeight: '26px' }}>${titleOf(journal[latest].bookId)}</p>`}
           </div>
-          <${RecentTimeline} readDates=${data.readDates} onToggle=${handleToggle} />
-        </div>
+          <button className="btn-ghost press" onClick=${function() { setList(true); }} style=${{ marginTop: '8px', display: 'flex', justifyContent: 'space-between' }}>
+            <span>感想 ${entries.length}件をすべて見る</span><span>›</span>
+          </button>
+        ` : html`<p className="cal-hint" style=${{ marginTop: '12px' }}>読んだ日に感じたことを書くと、ここに表示されます</p>`}
 
-        <!-- Active Book -->
-        ${active && html`
-          <div className="glass" style=${{ padding: '14px 16px', marginBottom: '14px' }}>
-            <p className="lbl" style=${{ marginBottom: '8px' }}>📖 読んでいる本</p>
-            <div style=${{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-              ${active.coverUrl
-                ? html`<img src=${active.coverUrl} className="cover" onError=${function(e) { e.target.style.display='none'; }} />`
-                : html`<div className="cover-ph">📚</div>`}
-              <div style=${{ flex: '1', minWidth: '0' }}>
-                <p style=${{ fontWeight: '800', fontSize: '13px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${active.title}</p>
-                <p style=${{ fontSize: '11px', color: 'rgba(238,242,255,.35)', marginTop: '2px' }}>${active.author || ''}</p>
-                ${active.totalPages > 0 && html`
-                  <div style=${{ marginTop: '8px' }}>
-                    <div className="prog-track">
-                      <div className="prog-fill" style=${{ width: Math.min(100, Math.round((active.currentPage||0)/active.totalPages*100)) + '%' }}></div>
-                    </div>
-                    <p style=${{ fontSize: '10px', color: 'rgba(238,242,255,.22)', marginTop: '3px' }}>p.${active.currentPage||0} / ${active.totalPages}</p>
-                  </div>
-                `}
+        ${reading.length > 0 && html`
+          <div className="glass" style=${{ padding: '4px 14px', marginTop: '14px' }}>
+            <p className="lbl" style=${{ padding: '10px 0 2px' }}>読んでいる本</p>
+            ${reading.map(function(b) { return html`
+              <div key=${b.id} className="bk-row">
+                <div className="spine" style=${{ background: spineColor(b.id) }}></div>
+                <div style=${{ flex: '1', minWidth: '0' }}>
+                  <p className="bk-title">${b.title}</p>
+                  ${b.author && html`<p className="bk-author">${b.author}</p>`}
+                </div>
+                <span className="lbl">メモ ${(b.memos || []).length}件</span>
               </div>
-            </div>
+            `; })}
           </div>
         `}
 
-        <!-- CTA Logボタン -->
-        <button onClick=${tapLog} disabled=${done} className=${done ? 'btn-logged' : 'btn-log'}>
-          ${done ? '🔒 Today Logged ✓' : '⚡️ Log Today\'s Reading'}
-        </button>
+        <p className="folio mincho">— ${dayOfYear(today)} —</p>
       </div>
+
+      ${sheet && html`<${JournalSheet} today=${today} done=${done} entry=${journal[today]} reading=${reading}
+        nextStreak=${calcStreak(dates.concat([today]))} onSave=${saveEntry} onClose=${function() { setSheet(false); }} />`}
+      ${list && html`<${JournalList} journal=${journal} entries=${entries} titleOf=${titleOf} onClose=${function() { setList(false); }} />`}
     </div>
   `;
 }
@@ -645,7 +579,6 @@ function ArchiveTab(props) {
   var _mCover  = useState('');        var mCover = _mCover[0], setMCover = _mCover[1];
   var _mAuthor = useState('');        var mAuthor = _mAuthor[0], setMAuthor = _mAuthor[1];
   var _mGenre  = useState('');        var mGenre = _mGenre[0], setMGenre = _mGenre[1];
-  var _mPages  = useState('');        var mPages = _mPages[0], setMPages = _mPages[1];
   var _bookBusy = useState(false);    var bookBusy = _bookBusy[0], setBookBusy = _bookBusy[1];
   var coverRef = useRef(null);
   var _eGenre  = useState('');        var eGenre = _eGenre[0], setEGenre = _eGenre[1];
@@ -661,21 +594,22 @@ function ArchiveTab(props) {
   var _rText   = useState('');        var rText = _rText[0], setRText = _rText[1];
 
   var books = data.books || [];
+  var journal = data.journal || {};
   var reading = books.filter(function(b) { return b.status === 'reading'; });
   var queue   = books.filter(function(b) { return b.status === 'queue'; });
   var done    = books.filter(function(b) { return b.status === 'done'; });
 
   function addBook(status) {
     if (!mTitle.trim() || bookBusy) return;
-    var info = { title: mTitle.trim(), author: mAuthor.trim(), genre: mGenre.trim(), totalPages: parseInt(mPages, 10) || null, motive: mMotive, coverUrl: mCover || null };
+    var info = { title: mTitle.trim(), author: mAuthor.trim(), genre: mGenre.trim(), motive: mMotive, coverUrl: mCover || null };
     onBooks(books.concat([Object.assign({ id: String(Date.now()), status: status, currentPage: 0, memos: [], addedAt: jstISO() }, info)]));
     closeAdd();
   }
   function closeAdd() {
     if (bookBusy) return;
-    setMan(false); setMTitle(''); setMAuthor(''); setMGenre(''); setMPages(''); setMMotive(''); setMCover('');
+    setMan(false); setMTitle(''); setMAuthor(''); setMGenre(''); setMMotive(''); setMCover('');
   }
-  // 表紙の写真 → 書名・著者（写真から）＋ ジャンル・総ページ数（GeminiがGoogle検索で調べる）
+  // 表紙の写真 → 書名・著者（写真から）＋ ジャンル（GeminiがGoogle検索で調べる）
   function onCover(e) {
     var f = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -686,7 +620,6 @@ function ArchiveTab(props) {
         if (j.title) setMTitle(j.title);
         if (j.author) setMAuthor(j.author);
         if (j.genre) setMGenre(j.genre);
-        if (j.pages) setMPages(String(j.pages));
       })
       .catch(function(err) { alert('読み取りに失敗しました\n' + err.message); })
       .then(function() { setBookBusy(false); });
@@ -706,8 +639,8 @@ function ArchiveTab(props) {
     if (memoPrev) URL.revokeObjectURL(memoPrev);
     setMemoTxt(''); setMemoPg(''); setMemoImgs([]); setMemoPrev(null); setMemoM(null);
   }
-  // メモを開く（ページは今読んでいるページを初期値に）
-  function openMemo(bk) { setMemoPg(bk.currentPage ? String(bk.currentPage) : ''); setMemoM(bk.id); }
+  // メモを開く（ページは前回のメモのページを初期値に）
+  function openMemo(bk) { var lm = (bk.memos || []).slice(-1)[0]; setMemoPg(lm && lm.page ? String(lm.page) : ''); setMemoM(bk.id); }
   function shootFor(bk) { openMemo(bk); fileRef.current.click(); }
   function stepPg(d) { setMemoPg(String(Math.max(1, (parseInt(memoPg, 10) || 0) + d))); }
   function onPhoto(e) {
@@ -736,7 +669,7 @@ function ArchiveTab(props) {
           var f = s <= srProps.value;
           return html`
             <svg key=${s} onClick=${function() { srProps.onChange(s); }} className="star-btn" width="32" height="32" viewBox="0 0 24 24"
-              fill=${f ? '#fbbf24' : 'none'} stroke=${f ? '#fbbf24' : 'rgba(255,255,255,.2)'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              fill=${f ? '#c08a2e' : 'none'} stroke=${f ? '#c08a2e' : 'rgba(38,56,90,.25)'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
             </svg>`;
         })}
@@ -746,54 +679,48 @@ function ArchiveTab(props) {
   var listMap = { reading: reading, queue: queue, done: done };
   var list = listMap[tab] || [];
 
+  // 最後に読んだ日（その本の感想とメモの日付から）
+  function lastReadOf(bk) {
+    var last = '';
+    Object.keys(journal).forEach(function(k) { if (journal[k] && journal[k].bookId === bk.id && k > last) last = k; });
+    (bk.memos || []).forEach(function(m) { if (m.date && m.date > last) last = m.date; });
+    return last;
+  }
+
   function BookCard(bkProps) {
     var bk = bkProps.bk;
     var recentMemos = (bk.memos || []).slice(-2);
+    var last = lastReadOf(bk);
     return html`
-      <div className="glass anim-fadein" style=${{ padding: '16px', marginBottom: '12px' }}>
-        <div style=${{ display: 'flex', gap: '12px' }}>
-          ${bk.coverUrl ? html`<img src=${bk.coverUrl} className="cover" onError=${function(e){e.target.style.display='none';}} />` : html`<div className="cover-ph">📚</div>`}
+      <div className="glass anim-fadein" style=${{ padding: '14px', marginBottom: '12px' }}>
+        <div style=${{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+          ${bk.coverUrl
+            ? html`<img src=${bk.coverUrl} className="cover" onError=${function(e){e.target.style.display='none';}} />`
+            : html`<div className="spine lg" style=${{ background: spineColor(bk.id) }}></div>`}
           <div style=${{ flex: '1', minWidth: '0' }}>
-            <p style=${{ fontWeight: '800', fontSize: '13px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>${bk.title}</p>
-            ${bk.author && html`<p style=${{ fontSize: '11px', color: 'rgba(238,242,255,.35)', marginTop: '2px' }}>${bk.author}</p>`}
-            ${bk.genre && html`<span style=${{ display:'inline-block', marginTop:'5px', padding:'2px 8px', borderRadius:'99px', fontSize:'10px', fontWeight:'700', background:'rgba(129,140,248,.14)', color:'#a5b4fc' }}>${bk.genre}</span>`}
-            ${bk.motive && html`<p style=${{ fontSize: '11px', color: 'rgba(238,242,255,.6)', marginTop: '6px', lineHeight: '1.4', padding: '6px', background: 'rgba(255,255,255,.05)', borderLeft: '2px solid #38bdf8', borderRadius: '0 4px 4px 0' }}>💡 ${bk.motive}</p>`}
-            ${(bk.review || bk.rating) && html`
-              <div style=${{ marginTop: '6px', padding: '8px', background: 'rgba(244,114,182,.1)', borderLeft: '2px solid #f472b6', borderRadius: '0 4px 4px 0' }}>
-                ${bk.rating && html`<div style=${{ display: 'flex', gap: '3px', marginBottom: bk.review ? '6px' : '0' }}>
-                  ${[1,2,3,4,5].map(function(s) { var f = s <= bk.rating; return html`
-                    <svg key=${s} width="14" height="14" viewBox="0 0 24 24" fill=${f?'#fbbf24':'none'} stroke=${f?'#fbbf24':'rgba(255,255,255,.2)'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>`;})}
-                </div>`}
-                ${bk.review && html`<p style=${{ fontSize: '12px', color: 'rgba(238,242,255,.8)', lineHeight: '1.5' }}>${bk.review}</p>`}
-              </div>
-            `}
-            ${bk.status === 'reading' && html`
-              <div style=${{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '8px', marginBottom: '6px' }}>
-                <input type="number" value=${bk.currentPage||''} onInput=${function(e){upBook(bk.id,{currentPage:parseInt(e.target.value)||0});}}
-                  placeholder="今のページ" className="inp" style=${{ width:'90px', padding:'6px 10px', fontSize:'12px' }} />
-                <span style=${{ color:'rgba(238,242,255,.2)',fontSize:'11px' }}>/</span>
-                <input type="number" value=${bk.totalPages||''} onInput=${function(e){upBook(bk.id,{totalPages:parseInt(e.target.value)||null});}}
-                  placeholder="総ページ" className="inp" style=${{ width:'90px', padding:'6px 10px', fontSize:'12px' }} />
-              </div>
-            `}
-            ${bk.status === 'reading' && bk.totalPages > 0 && html`
-              <div style=${{ marginBottom: '6px' }}>
-                <div className="prog-track"><div className="prog-fill" style=${{ width: Math.min(100,Math.round((bk.currentPage||0)/bk.totalPages*100))+'%' }}></div></div>
-                <p style=${{ fontSize:'10px', color:'rgba(238,242,255,.2)', marginTop:'3px' }}>${Math.min(100,Math.round((bk.currentPage||0)/bk.totalPages*100))}%</p>
-              </div>
-            `}
+            <p className="bk-title">${bk.title}</p>
+            ${bk.author && html`<p className="bk-author">${bk.author}</p>`}
+            <div className="bk-meta">
+              ${bk.genre && html`<span className="tag">${bk.genre}</span>`}
+              ${last && html`<span>${fmtMD(last)}に読んだ</span>`}
+            </div>
           </div>
+          ${bk.status === 'done' && html`<div className="seal mincho">蔵書<br />読了</div>`}
         </div>
+        ${bk.motive && html`<p className="motive">💡 ${bk.motive}</p>`}
+        ${(bk.review || bk.rating) && html`
+          <div className="review">
+            ${bk.rating > 0 && html`<p className="stars">${'★★★★★'.slice(0, bk.rating)}<span>${'★★★★★'.slice(bk.rating)}</span></p>`}
+            ${bk.review && html`<p className="mincho" style=${{ fontSize: '14px', lineHeight: '1.7' }}>${bk.review}</p>`}
+          </div>
+        `}
         ${recentMemos.map(function(m) { return html`
-          <div key=${m.id} style=${{ borderLeft:'2px solid rgba(56,189,248,.35)', paddingLeft:'10px', marginTop:'10px' }}>
-            <p className="clamp2" style=${{ fontSize:'13px', color:'rgba(238,242,255,.78)', lineHeight:'1.6' }}>
-              ${m.page && html`<span style=${{ color:'#38bdf8', fontWeight:'700', marginRight:'6px' }}>p.${m.page}</span>`}${(m.imgs || []).length > 0 && '📷 '}${m.text}
-            </p>
+          <div key=${m.id} className="memo-line">
+            <p className="clamp2">${m.page && html`<span className="memo-pg">p.${m.page}</span>`}${(m.imgs || []).length > 0 && '📷 '}${m.text}</p>
           </div>
         `;})}
         ${(bk.memos || []).length > 0 && html`
-          <button className="press" onClick=${function(){setListM(bk.id);}} style=${{ width:'100%', display:'flex', justifyContent:'space-between', alignItems:'center', marginTop:'10px', padding:'12px 14px', borderRadius:'12px', background:'rgba(255,255,255,.05)', fontSize:'13px', fontWeight:'700', color:'rgba(238,242,255,.65)' }}>
+          <button className="btn-ghost press" onClick=${function(){setListM(bk.id);}} style=${{ marginTop: '10px', display: 'flex', justifyContent: 'space-between' }}>
             <span>メモ ${bk.memos.length}件をすべて見る</span><span>›</span>
           </button>
         `}
@@ -803,52 +730,38 @@ function ArchiveTab(props) {
         </div>
         <div style=${{ display:'flex', gap:'8px', marginTop:'8px' }}>
           <button className="act act-sub press" onClick=${function(){setETitle(bk.title||'');setEAuthor(bk.author||'');setEGenre(bk.genre||'');setEMotive(bk.motive||'');setECover(bk.coverUrl||'');setEReview(bk.review||'');setEStar(bk.rating||0);setEditM(bk.id);}}>⚙️ 編集</button>
-          ${bk.status==='reading' && html`<button className="act act-sub press" onClick=${function(){setRStar(bk.rating||0);setRText(bk.review||'');setRateM(bk.id);}} style=${{ color:'#818cf8' }}>✅ 読了</button>`}
-          ${bk.status==='queue'   && html`<button className="act act-sub press" onClick=${function(){upBook(bk.id,{status:'reading'});}} style=${{ color:'#38bdf8' }}>📖 読む</button>`}
-          ${bk.status==='done'    && html`<button className="act act-sub press" onClick=${function(){upBook(bk.id,{status:'reading'});}} style=${{ color:'#38bdf8' }}>↩ 再読</button>`}
+          ${bk.status==='reading' && html`<button className="act act-sub press" onClick=${function(){setRStar(bk.rating||0);setRText(bk.review||'');setRateM(bk.id);}} style=${{ color:'var(--enji)' }}>✅ 読了</button>`}
+          ${bk.status==='queue'   && html`<button className="act act-sub press" onClick=${function(){upBook(bk.id,{status:'reading'});}} style=${{ color:'var(--ai)' }}>📖 読む</button>`}
+          ${bk.status==='done'    && html`<button className="act act-sub press" onClick=${function(){upBook(bk.id,{status:'reading'});}} style=${{ color:'var(--ai)' }}>↩ 再読</button>`}
         </div>
       </div>
     `;
   }
 
   return html`
-    <div className="tab-panel safe-top">
-      <div style=${{ padding:'12px 18px 8px', flexShrink:'0' }}>
-        <h2 className="grad" style=${{ fontSize:'26px', fontWeight:'900', letterSpacing:'-.4px', marginBottom:'12px' }}>Archive</h2>
-        <div className="glass" style=${{ padding:'6px', display:'flex', gap:'6px', borderRadius:'20px' }}>
-          ${[
-            {k:'reading',l:'読中',v:reading.length,c:'#38bdf8'},
-            {k:'queue',l:'積読',v:queue.length,c:'#818cf8'},
-            {k:'done',l:'読了',v:done.length,c:'#f472b6'}
-          ].map(function(t) { return html`
-            <button key=${t.k} onClick=${function(){setTab(t.k);}} className="press" style=${{
-              flex:'1', padding:'12px 4px', borderRadius:'16px',
-              display:'flex', flexDirection:'column', alignItems:'center', gap:'4px',
-              color: tab===t.k ? 'white' : 'rgba(238,242,255,.4)',
-              background: tab===t.k ? 'rgba(255,255,255,.07)' : 'transparent',
-              border: tab===t.k ? '1px solid rgba(255,255,255,.1)' : '1px solid transparent',
-              transition:'all .2s'
-            }}>
-              <span style=${{ color: tab===t.k ? t.c : 'rgba(238,242,255,.3)', fontSize:'20px', fontWeight:'900', lineHeight:'1' }}>${t.v}</span>
-              <span style=${{ fontSize:'11px', fontWeight:'700' }}>${t.l}</span>
-            </button>
-          `;})}
-        </div>
+    <div className="tab-panel">
+      <div className="shelf-head">
+        <h2 className="mincho shelf-title">本棚</h2>
+        <button className="add-btn press" onClick=${function(){setMan(true);}}>＋ 本を追加</button>
+      </div>
+      <div className="idx-tabs">
+        ${[
+          {k:'reading',l:'読中',v:reading.length},
+          {k:'queue',l:'積読',v:queue.length},
+          {k:'done',l:'読了',v:done.length}
+        ].map(function(t) { return html`
+          <button key=${t.k} onClick=${function(){setTab(t.k);}} className=${'idx press' + (tab===t.k ? ' on' : '')}>${t.l} ${t.v}</button>
+        `;})}
       </div>
 
-      <div className="scroll" style=${{ padding:'4px 18px 28px' }}>
+      <div className="scroll" style=${{ padding:'14px 16px 28px' }}>
         ${list.length===0 && html`
-          <div style=${{ textAlign:'center', padding:'36px 24px', color:'rgba(238,242,255,.22)' }}>
-            <div style=${{ fontSize:'32px', marginBottom:'10px' }}>📚</div>
-            <p style=${{ fontSize:'13px' }}>本を追加しましょう</p>
+          <div style=${{ textAlign:'center', padding:'40px 24px', color:'var(--mut)' }}>
+            <p className="mincho" style=${{ fontSize:'16px', marginBottom:'6px' }}>まだ本がありません</p>
+            <p style=${{ fontSize:'13px' }}>右上の「＋ 本を追加」から登録できます</p>
           </div>
         `}
         ${list.map(function(bk) { return html`<${BookCard} key=${bk.id} bk=${bk} />`; })}
-        <button onClick=${function(){setMan(true);}} className="press" style=${{
-          width:'100%', padding:'16px', borderRadius:'20px',
-          border:'1.5px dashed rgba(255,255,255,.09)', background:'transparent',
-          color:'rgba(238,242,255,.28)', fontSize:'13px', fontWeight:'700'
-        }}>＋ 本を追加する</button>
       </div>
 
       <!-- Add Modal（表紙を撮る or 手入力） -->
@@ -859,19 +772,16 @@ function ArchiveTab(props) {
             <button className="act act-pri press" onClick=${function(){coverRef.current.click();}} disabled=${bookBusy} style=${{ width:'100%', marginBottom:'6px', opacity: bookBusy ? '.5' : '1' }}>
               ${bookBusy ? '⏳ 表紙を読んで調べています…（10〜30秒）' : '📷 表紙を撮って自動入力'}
             </button>
-            <p style=${{ fontSize:'11px', color:'rgba(238,242,255,.4)', textAlign:'center', marginBottom:'14px' }}>ジャンルと総ページ数はGeminiが調べます。違っていたら直してね</p>
+            <p style=${{ fontSize:'11px', color:'#6f7380', textAlign:'center', marginBottom:'14px' }}>ジャンルはGeminiが調べます。違っていたら直してね</p>
             <input type="file" accept="image/*" capture="environment" ref=${coverRef} onChange=${onCover} style=${{ display:'none' }} />
             <input value=${mTitle} onInput=${function(e){setMTitle(e.target.value);}} placeholder="書名 *" className="inp" style=${{ marginBottom:'10px' }} />
             <input value=${mAuthor} onInput=${function(e){setMAuthor(e.target.value);}} placeholder="著者名" className="inp" style=${{ marginBottom:'10px' }} />
-            <div style=${{ display:'flex', gap:'8px', marginBottom:'10px' }}>
-              <input value=${mGenre} onInput=${function(e){setMGenre(e.target.value);}} placeholder="ジャンル" className="inp" style=${{ flex:'1' }} />
-              <input type="number" inputMode="numeric" value=${mPages} onInput=${function(e){setMPages(e.target.value);}} placeholder="総ページ数" className="inp" style=${{ flex:'1' }} />
-            </div>
+            <input value=${mGenre} onInput=${function(e){setMGenre(e.target.value);}} placeholder="ジャンル" className="inp" style=${{ marginBottom:'10px' }} />
             <textarea value=${mMotive} onInput=${function(e){setMMotive(e.target.value);}} placeholder="なぜ読もうと思ったか？" rows="2" className="inp" style=${{ marginBottom:'10px' }}></textarea>
             <input value=${mCover} onInput=${function(e){setMCover(e.target.value);}} placeholder="書影URL（任意）" className="inp" style=${{ marginBottom:'16px' }} />
             <div style=${{ display:'flex', gap:'8px', marginBottom:'8px', opacity: mTitle.trim() && !bookBusy ? '1' : '.4' }}>
               <button className="act act-sec press" onClick=${function(){addBook('reading');}}>📖 読中で登録</button>
-              <button className="act press" onClick=${function(){addBook('queue');}} style=${{ background:'rgba(129,140,248,.16)', color:'#818cf8' }}>📚 積読で登録</button>
+              <button className="act press" onClick=${function(){addBook('queue');}} style=${{ background:'rgba(91,115,149,.16)', color:'#5b7395' }}>📚 積読で登録</button>
             </div>
           </div>
         </div>
@@ -886,7 +796,7 @@ function ArchiveTab(props) {
               ${ocrBusy ? '⏳ 文字起こし中…（10〜20秒）' : memoImgs.length ? '📷 もう1枚撮る' : '📷 撮影して文字起こし'}
             </button>
             ${memoPrev && html`<img src=${memoPrev} style=${{ width:'100%', maxHeight:'160px', objectFit:'cover', borderRadius:'12px', marginBottom:'8px', opacity: ocrBusy ? '.5' : '1' }} />`}
-            ${memoImgs.length > 0 && html`<p style=${{ fontSize:'12px', color:'#38bdf8', marginBottom:'12px' }}>✓ 画像${memoImgs.length}枚をドライブに保存しました。いらない文章は削ってから保存してね</p>`}
+            ${memoImgs.length > 0 && html`<p style=${{ fontSize:'12px', color:'#26385a', marginBottom:'12px' }}>✓ 画像${memoImgs.length}枚をドライブに保存しました。いらない文章は削ってから保存してね</p>`}
             <p className="lbl" style=${{ marginBottom:'6px' }}>ページ</p>
             <div style=${{ display:'flex', gap:'8px', marginBottom:'12px' }}>
               <button className="step press" onClick=${function(){stepPg(-1);}}>−</button>
@@ -913,11 +823,11 @@ function ArchiveTab(props) {
             <h3 style=${{ fontWeight:'900', fontSize:'16px', marginBottom:'14px' }}>📚 ${lb.title} のメモ（${(lb.memos || []).length}件）</h3>
             ${(lb.memos || []).slice().reverse().map(function(m) { return html`
               <div key=${m.id} className="glass" style=${{ padding:'14px', marginBottom:'10px', borderRadius:'16px' }}>
-                <p style=${{ fontSize:'12px', color:'#38bdf8', fontWeight:'700', marginBottom:'6px' }}>
+                <p style=${{ fontSize:'12px', color:'#26385a', fontWeight:'700', marginBottom:'6px' }}>
                   ${m.page ? 'p.' + m.page + ' ・ ' : ''}${m.date}
-                  ${(m.imgs || []).map(function(u, i) { return html`<a key=${i} href=${u} target="_blank" rel="noopener" style=${{ marginLeft:'10px', textDecoration:'none', color:'#38bdf8' }}>📷 画像${(m.imgs.length > 1) ? i + 1 : ''}</a>`; })}
+                  ${(m.imgs || []).map(function(u, i) { return html`<a key=${i} href=${u} target="_blank" rel="noopener" style=${{ marginLeft:'10px', textDecoration:'none', color:'#26385a' }}>📷 画像${(m.imgs.length > 1) ? i + 1 : ''}</a>`; })}
                 </p>
-                <p style=${{ fontSize:'15px', lineHeight:'1.8', whiteSpace:'pre-wrap', color:'rgba(238,242,255,.9)' }}>${m.text}</p>
+                <p style=${{ fontSize:'15px', lineHeight:'1.8', whiteSpace:'pre-wrap', color:'#2f333c' }}>${m.text}</p>
               </div>
             `;})}
             <button onClick=${function(){setListM(null);}} className="btn-grad" style=${{ marginTop:'6px' }}>閉じる</button>
@@ -941,7 +851,7 @@ function ArchiveTab(props) {
             <div style=${{ marginBottom:'16px' }}><${StarRating} value=${eStar} onChange=${setEStar} /></div>
             <textarea value=${eReview} onInput=${function(e){setEReview(e.target.value);}} placeholder="この本から得た最大の学び..." rows="3" className="inp" style=${{ marginBottom:'16px' }}></textarea>
             <button onClick=${function(){if(!eTitle.trim())return;upBook(editM,{title:eTitle,author:eAuthor,genre:eGenre.trim(),motive:eMotive,coverUrl:eCover||null,review:eReview,rating:eStar});setEditM(null);}} className="btn-grad">保存する</button>
-            <button onClick=${function(){delBook(editM);}} className="press" style=${{ width:'100%', marginTop:'12px', padding:'12px', fontSize:'13px', fontWeight:'700', color:'#f472b6' }}>🗑 この本を削除</button>
+            <button onClick=${function(){delBook(editM);}} className="press" style=${{ width:'100%', marginTop:'12px', padding:'12px', fontSize:'13px', fontWeight:'700', color:'#9b2f3a' }}>🗑 この本を削除</button>
             <div style=${{ height:'8px' }}></div>
           </div>
         </div>
@@ -979,33 +889,33 @@ function SettingsModal(props) {
 
         <!-- アプリ更新 -->
         <div className="glass" style=${{ padding:'16px', marginBottom:'14px', borderRadius:'18px' }}>
-          <p style=${{ fontSize:'12px', fontWeight:'800', color:'#38bdf8', marginBottom:'6px' }}>🔄 アプリを最新版に更新</p>
-          <button onClick=${forceUpdateNr} className="btn-ghost" style=${{ background:'rgba(56,189,248,.08)',color:'#38bdf8',border:'none',fontWeight:'700' }}>更新を確認する</button>
+          <p style=${{ fontSize:'12px', fontWeight:'800', color:'#26385a', marginBottom:'6px' }}>🔄 アプリを最新版に更新</p>
+          <button onClick=${forceUpdateNr} className="btn-ghost" style=${{ background:'rgba(38,56,90,.08)',color:'#26385a',border:'none',fontWeight:'700' }}>更新を確認する</button>
         </div>
 
         <!-- スプシバックアップ -->
-        <div className="glass" style=${{ padding:'16px', marginBottom:'14px', borderRadius:'18px', border:'1px solid rgba(56,189,248,.15)' }}>
-          <p style=${{ fontSize:'12px', fontWeight:'800', color:'#38bdf8', marginBottom:'4px' }}>☁️ スプシ自動バックアップ</p>
-          <p style=${{ fontSize:'11px', color:'rgba(238,242,255,.45)', lineHeight:'1.5', marginBottom:'12px' }}>データ変更から30秒後に自動バックアップ。</p>
+        <div className="glass" style=${{ padding:'16px', marginBottom:'14px', borderRadius:'18px', border:'1px solid rgba(38,56,90,.15)' }}>
+          <p style=${{ fontSize:'12px', fontWeight:'800', color:'#26385a', marginBottom:'4px' }}>☁️ スプシ自動バックアップ</p>
+          <p style=${{ fontSize:'11px', color:'#6f7380', lineHeight:'1.5', marginBottom:'12px' }}>データ変更から30秒後に自動バックアップ。</p>
           <input value=${gasInp} onInput=${function(e){setGasInp(e.target.value);}} placeholder="https://script.google.com/macros/s/..." className="inp" style=${{ fontSize:'12px', marginBottom:'10px' }} />
           <button onClick=${function(){localStorage.setItem('nr_gas_url',gasInp.trim());alert(gasInp.trim()?'URLを保存しました':'URLをクリアしました');}} className="btn-ghost" style=${{ marginBottom:'8px',fontWeight:'700' }}>💾 URLを保存</button>
           <div style=${{ display:'flex', gap:'8px', marginBottom:'8px' }}>
             <button onClick=${manualNrBackup} className="btn-ghost" style=${{ flex:'1',fontSize:'12px' }}>📤 今すぐバックアップ</button>
             <button onClick=${restoreNrFromSheets} className="btn-ghost" style=${{ flex:'1',fontSize:'12px' }}>📥 復元</button>
           </div>
-          <p style=${{ fontSize:'10px', color:'rgba(238,242,255,.2)' }}>最終バックアップ: ${lbkStr}</p>
+          <p style=${{ fontSize:'10px', color:'#a19c90' }}>最終バックアップ: ${lbkStr}</p>
         </div>
 
         <!-- データ管理 -->
         <p className="lbl" style=${{ marginBottom:'8px' }}>データ管理</p>
         <button onClick=${function(){
           if(confirm('全データをリセットしますか？\nこの操作は取り消せません。')) {
-            onUpdate({readDates:[],books:[]});onClose();
+            onUpdate({readDates:[],books:[],journal:{}});onClose();
           }
         }} className="press" style=${{
           width:'100%', padding:'13px', borderRadius:'16px', marginBottom:'16px',
-          background:'rgba(244,114,182,.08)', border:'1px solid rgba(244,114,182,.18)',
-          color:'#f472b6', fontWeight:'700', fontSize:'13px'
+          background:'rgba(155,47,58,.08)', border:'1px solid rgba(155,47,58,.18)',
+          color:'#9b2f3a', fontWeight:'700', fontSize:'13px'
         }}>全データをリセット</button>
         <button onClick=${onClose} className="btn-grad">閉じる</button>
         <div style=${{ height:'8px' }}></div>
@@ -1035,11 +945,11 @@ function App() {
   ];
 
   return html`
-    <div style=${{ height:'100%', display:'flex', flexDirection:'column', background:'#070b18' }}>
+    <div style=${{ height:'100%', display:'flex', flexDirection:'column', background:'var(--paper)' }}>
       <div style=${{ flex:'1', overflow:'hidden', position:'relative' }}>
         ${TABS.map(function(t) { return html`
           <div key=${t.id} style=${{ position:'absolute', inset:'0', display: tab===t.id ? 'flex' : 'none', flexDirection:'column' }}>
-            ${t.id==='home'    && html`<${HomeTab}    data=${data} onSettings=${function(){setCfg(true);}} onToggle=${function(newDates){patch({readDates:newDates});}} />`}
+            ${t.id==='home'    && html`<${HomeTab}    data=${data} onSettings=${function(){setCfg(true);}} onPatch=${patch} />`}
             ${t.id==='archive' && html`<${ArchiveTab} data=${data} onBooks=${function(b){patch({books:b});}} />`}
           </div>
         `;})}
@@ -1050,8 +960,8 @@ function App() {
           var active = tab===t.id;
           return html`
             <button key=${t.id} onClick=${function(){setTab(t.id);}} className=${'nav-btn press'+(active?'':' inactive')}>
-              <span style=${{ display:'flex', alignItems:'center', justifyContent:'center', width:'22px', height:'22px', marginBottom:'2px', color: active ? '#38bdf8' : 'rgba(238,242,255,.4)' }}>${t.e}</span>
-              <span style=${{ color: active ? '#38bdf8' : 'rgba(238,242,255,.6)' }}>${t.l}</span>
+              <span style=${{ display:'flex', alignItems:'center', justifyContent:'center', width:'22px', height:'22px', marginBottom:'2px', color: active ? '#26385a' : '#6f7380' }}>${t.e}</span>
+              <span style=${{ color: active ? '#26385a' : '#4d515c' }}>${t.l}</span>
               ${active && html`<div className="dot"></div>`}
             </button>
           `;
