@@ -264,12 +264,19 @@ function saveData(d) {
 /* ── GASバックアップ ── */
 function getNrGasUrl() { return localStorage.getItem('nr_gas_url') || ''; }
 var _nrBkTimer = null, _nrLastBk = 0;
+// 記録が1件もないときは自動で送らない（機種変更や消えた直後に、スプシの控えを空で上書きしないため）
+function isEmptyData(raw) {
+  try {
+    var d = JSON.parse(raw);
+    return !(d.readDates || []).length && !(d.books || []).length && !Object.keys(d.journal || {}).length;
+  } catch (e) { return true; }
+}
 function scheduleAutoBackup() {
   if (_nrBkTimer) clearTimeout(_nrBkTimer);
   _nrBkTimer = setTimeout(function() {
     var url = getNrGasUrl(); if (!url) return;
     _nrLastBk = Date.now();
-    var raw = localStorage.getItem(SK); if (!raw) return;
+    var raw = localStorage.getItem(SK); if (!raw || isEmptyData(raw)) return;
     fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: raw, redirect: 'follow' })
       .then(function(r) { return r.text(); })
       .then(function(t) { try { var j = JSON.parse(t); if (j.success) localStorage.setItem('nr_last_bk', new Date().toISOString()); } catch(e) {} })
