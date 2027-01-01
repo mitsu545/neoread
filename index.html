@@ -487,6 +487,8 @@ function HomeTab(props) {
   var latest = entries[0];
   var _sheet = useState(false); var sheet = _sheet[0], setSheet = _sheet[1];
   var _list  = useState(false); var list = _list[0], setList = _list[1];
+  // 記録画面の日付は開いた時点のまま（書いている途中で日付が変わっても、その日の記録として保存）
+  var sheetDay = useMemo(function() { return jstISO(); }, [sheet]);
 
   // 今日 → 記録画面を開く／過去の日 → 記録のつけ外し
   function onDay(iso) {
@@ -495,9 +497,9 @@ function HomeTab(props) {
   }
   function saveEntry(entry) {
     var j = Object.assign({}, journal);
-    if (entry.text || entry.bookId) j[today] = entry; else delete j[today];
+    if (entry.text || entry.bookId) j[sheetDay] = entry; else delete j[sheetDay];
     var u = { journal: j };
-    if (!done) u.readDates = dates.concat([today]);
+    if (!readSet[sheetDay]) u.readDates = dates.concat([sheetDay]);
     onPatch(u);
     setSheet(false);
   }
@@ -559,8 +561,8 @@ function HomeTab(props) {
         <p className="folio mincho">— ${dayOfYear(today)} —</p>
       </div>
 
-      ${sheet && html`<${JournalSheet} today=${today} done=${done} entry=${journal[today]} reading=${reading}
-        nextStreak=${calcStreak(dates.concat([today]))} onSave=${saveEntry} onClose=${function() { setSheet(false); }} />`}
+      ${sheet && html`<${JournalSheet} today=${sheetDay} done=${!!readSet[sheetDay]} entry=${journal[sheetDay]} reading=${reading}
+        nextStreak=${calcStreak(dates.concat([sheetDay]))} onSave=${saveEntry} onClose=${function() { setSheet(false); }} />`}
       ${list && html`<${JournalList} journal=${journal} entries=${entries} titleOf=${titleOf} onClose=${function() { setList(false); }} />`}
     </div>
   `;
@@ -944,6 +946,20 @@ function App() {
 
   var patch = useCallback(function(u) {
     setData(function(p) { return Object.assign({}, p, u); });
+  }, []);
+
+  // 開いたまま日付が変わったら、画面に戻ったときに描き直す
+  var _day = useState(jstISO); var setDay = _day[1];
+  useEffect(function() {
+    function check() { setDay(jstISO()); }
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', check);
+    window.addEventListener('focus', check);
+    return function() {
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('pageshow', check);
+      window.removeEventListener('focus', check);
+    };
   }, []);
 
   var TABS = [
