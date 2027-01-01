@@ -258,7 +258,12 @@ function loadData() {
   } catch(e) { return Object.assign({}, DEFS); }
 }
 function saveData(d) {
-  try { localStorage.setItem(SK, JSON.stringify(d)); scheduleAutoBackup(); } catch(e) {}
+  try {
+    var raw = JSON.stringify(d);
+    // 中身が変わったら「まだ送っていない」印をつける（送れたら消す）
+    if (raw !== localStorage.getItem(SK)) localStorage.setItem('nr_bk_pending', Date.now() + '-' + Math.random());
+    localStorage.setItem(SK, raw); scheduleAutoBackup();
+  } catch(e) {}
 }
 
 /* ── GASバックアップ ── */
@@ -277,7 +282,7 @@ function isEmptyData(raw) {
 function notifyBk() { window.dispatchEvent(new Event('nr-bk')); }
 function trustBackup(url) { localStorage.setItem('nr_bk_link', url); localStorage.removeItem('nr_bk_hold'); notifyBk(); }
 function holdBackup(lost) { localStorage.setItem('nr_bk_hold', lost); notifyBk(); }
-function forgetBackup() { localStorage.removeItem('nr_bk_link'); localStorage.removeItem('nr_bk_hold'); notifyBk(); }
+function forgetBackup() { localStorage.removeItem('nr_bk_link'); localStorage.removeItem('nr_bk_hold'); clearUnsent(); }
 // スプシにあって端末にない記録の内訳（なければ空文字）
 function lostRecords(remote, local) {
   function count(r, l) { var u = {}; l.forEach(function(x) { u[x] = true; }); return r.filter(function(x) { return !u[x]; }).length; }
@@ -315,23 +320,69 @@ function scheduleAutoBackup() {
   _nrBkTimer = setTimeout(function() {
     var url = getNrGasUrl(); if (!url) return;
     _nrLastBk = Date.now();
-    var first = localStorage.getItem(SK); if (!first || isEmptyData(first)) return;
-    checkBackup(url).then(function(lost) {
-      var raw = localStorage.getItem(SK); if (lost || !raw || isEmptyData(raw)) return;
-      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: raw, redirect: 'follow' })
-        .then(function(r) { return r.text(); })
-        .then(function(t) { var j = JSON.parse(t); if (j.success) localStorage.setItem('nr_last_bk', new Date().toISOString()); });
-    }).catch(function() {});
+    sendBackup(url);
   }, Math.max(0, 30000 - (Date.now() - _nrLastBk)));
 }
+var _nrSending = 0; // 送信を始めた時刻（0なら送っていない）
+function clearUnsent() { localStorage.removeItem('nr_bk_pending'); localStorage.removeItem('nr_bk_failed'); notifyBk(); }
+// 送信中にさらに変わっていたら、印は残す
+function markSent(stamp) {
+  localStorage.setItem('nr_last_bk', new Date().toISOString());
+  localStorage.removeItem('nr_bk_failed');
+  if (localStorage.getItem('nr_bk_pending') === stamp) localStorage.removeItem('nr_bk_pending');
+  notifyBk();
+}
+// keepalive はアプリを閉じても送り切るための指定。上限が64KBなので、大きいときは付けない
+function postBackup(url, raw) {
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: raw, redirect: 'follow',
+    keepalive: new Blob([raw]).size < 60000 })
+    .then(function(r) { return r.text(); })
+    .then(function(t) { return JSON.parse(t); });
+}
+function sendBackup(url) {
+  if (_nrSending && Date.now() - _nrSending < 60000) { scheduleAutoBackup(); return; } // 前の送信が終わるまで待つ
+  var first = localStorage.getItem(SK); if (!first || isEmptyData(first)) { clearUnsent(); return; }
+  var sent = null;
+  _nrSending = Date.now();
+  function push() {
+    var raw = localStorage.getItem(SK); if (!raw || isEmptyData(raw)) return null;
+    sent = localStorage.getItem('nr_bk_pending');
+    return postBackup(url, raw).then(function(j) { if (!j.success) throw new Error(j.error || '失敗'); markSent(sent); });
+  }
+  new Promise(function(ok) {
+    // 確かめ済みならすぐ送る（閉じる直前でも間に合うように）
+    ok(localStorage.getItem('nr_bk_link') === url ? push() : checkBackup(url).then(function(lost) { return lost ? null : push(); }));
+  }).then(function() {
+    _nrSending = 0;
+    var now = localStorage.getItem('nr_bk_pending');
+    if (sent && now && now !== sent) scheduleAutoBackup();
+  }, function() {
+    _nrSending = 0;
+    localStorage.setItem('nr_bk_failed', '1'); notifyBk();
+  });
+}
+// アプリを離れるときは待たずに送り、戻ったとき・電波が戻ったときは送り直す
+function flushBackup() {
+  var url = getNrGasUrl();
+  if (!url || !localStorage.getItem('nr_bk_pending') || localStorage.getItem('nr_bk_link') !== url) return;
+  if (_nrSending && Date.now() - _nrSending < 60000) return; // 送信中（終われば印が消える。失敗なら戻ったときに再送）
+  if (_nrBkTimer) clearTimeout(_nrBkTimer);
+  _nrLastBk = Date.now();
+  sendBackup(url);
+}
+function retryBackup() { if (localStorage.getItem('nr_bk_pending')) scheduleAutoBackup(); }
+document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') flushBackup(); else retryBackup(); });
+window.addEventListener('pagehide', flushBackup);
+window.addEventListener('pageshow', retryBackup);
+window.addEventListener('online', retryBackup);
 function manualNrBackup() {
   var url = getNrGasUrl();
   if (!url) { alert('GAS URLが未設定です'); return; }
   function send() {
-    var raw = localStorage.getItem(SK);
+    var raw = localStorage.getItem(SK), stamp = localStorage.getItem('nr_bk_pending');
     fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: raw, redirect: 'follow' })
       .then(function(r) { return r.text(); })
-      .then(function(t) { var j = JSON.parse(t); if (j.success) { localStorage.setItem('nr_last_bk', new Date().toISOString()); trustBackup(url); } alert(j.success ? 'バックアップ完了！' : '失敗: ' + (j.error || '')); })
+      .then(function(t) { var j = JSON.parse(t); if (j.success) { markSent(stamp); trustBackup(url); } alert(j.success ? 'バックアップ完了！' : '失敗: ' + (j.error || '')); })
       .catch(function(e) { alert('通信エラー: ' + e.message); });
   }
   checkBackup(url).then(function(lost) {
@@ -355,7 +406,7 @@ function applyRestore(url) {
       if (!d.success) { alert('復元データなし: ' + (d.error || '')); return; }
       delete d.success;
       localStorage.setItem(SK, JSON.stringify(d));
-      trustBackup(url);
+      trustBackup(url); clearUnsent();
       alert('復元完了！ リロードします');
       location.reload();
     })
@@ -577,6 +628,11 @@ function HomeTab(props) {
         ${getNrGasUrl() && localStorage.getItem('nr_bk_hold') && html`
           <button className="btn-ghost press" onClick=${props.onSettings} style=${{ marginBottom: '12px', color: 'var(--enji)', fontSize: '12px', lineHeight: '1.6', textAlign: 'left' }}>
             ☁️ 自動バックアップを止めています。スプシに、この端末にない記録があります（${localStorage.getItem('nr_bk_hold')}）。タップして「📥 復元」
+          </button>
+        `}
+        ${getNrGasUrl() && localStorage.getItem('nr_bk_failed') && localStorage.getItem('nr_bk_pending') && !localStorage.getItem('nr_bk_hold') && html`
+          <button className="btn-ghost press" onClick=${props.onSettings} style=${{ marginBottom: '12px', color: 'var(--mut)', fontSize: '12px' }}>
+            ☁️ スプシに未送信の変更があります
           </button>
         `}
         <${MonthCalendar} readSet=${readSet} today=${today} onDay=${onDay} footer=${html`
@@ -967,7 +1023,7 @@ function SettingsModal(props) {
         <!-- スプシバックアップ -->
         <div className="glass" style=${{ padding:'16px', marginBottom:'14px', borderRadius:'18px', border:'1px solid rgba(38,56,90,.15)' }}>
           <p style=${{ fontSize:'12px', fontWeight:'800', color:'#26385a', marginBottom:'4px' }}>☁️ スプシ自動バックアップ</p>
-          <p style=${{ fontSize:'11px', color:'#6f7380', lineHeight:'1.5', marginBottom:'12px' }}>データ変更から30秒後に自動バックアップ。</p>
+          <p style=${{ fontSize:'11px', color:'#6f7380', lineHeight:'1.5', marginBottom:'12px' }}>データを変えると自動でバックアップします（続けて変えたときは30秒に1回）。送れなかったときは、アプリに戻ったときに送り直します。</p>
           <input value=${gasInp} onInput=${function(e){setGasInp(e.target.value);}} placeholder="https://script.google.com/macros/s/..." className="inp" style=${{ fontSize:'12px', marginBottom:'10px' }} />
           <button onClick=${function(){localStorage.setItem('nr_gas_url',gasInp.trim());alert(gasInp.trim()?'URLを保存しました':'URLをクリアしました');if(gasInp.trim())offerRestore(gasInp.trim());}} className="btn-ghost" style=${{ marginBottom:'8px',fontWeight:'700' }}>💾 URLを保存</button>
           <div style=${{ display:'flex', gap:'8px', marginBottom:'8px' }}>
