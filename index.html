@@ -491,6 +491,7 @@ function HomeTab(props) {
   // 今日 → 記録画面を開く／過去の日 → 記録のつけ外し
   function onDay(iso) {
     if (iso === today) { setSheet(true); return; }
+    if (readSet[iso] && !confirm(fmtMD(iso) + 'の記録を外しますか？')) return;
     onPatch({ readDates: readSet[iso] ? dates.filter(function(d) { return d !== iso; }) : dates.concat([iso]) });
   }
   function saveEntry(entry) {
