@@ -271,31 +271,83 @@ function isEmptyData(raw) {
     return !(d.readDates || []).length && !(d.books || []).length && !Object.keys(d.journal || {}).length;
   } catch (e) { return true; }
 }
+/* ── スプシの控えを守る（機種変更や消えた直後に、少ない記録で上書きしない） ──
+   nr_bk_link : この端末が中身を確かめた控えのURL。一致するまでは、送る前にスプシを読んで比べる
+   nr_bk_hold : スプシにこの端末にない記録があって自動バックアップを止めているとき、その内訳 */
+function notifyBk() { window.dispatchEvent(new Event('nr-bk')); }
+function trustBackup(url) { localStorage.setItem('nr_bk_link', url); localStorage.removeItem('nr_bk_hold'); notifyBk(); }
+function holdBackup(lost) { localStorage.setItem('nr_bk_hold', lost); notifyBk(); }
+function forgetBackup() { localStorage.removeItem('nr_bk_link'); localStorage.removeItem('nr_bk_hold'); notifyBk(); }
+// スプシにあって端末にない記録の内訳（なければ空文字）
+function lostRecords(remote, local) {
+  function count(r, l) { var u = {}; l.forEach(function(x) { u[x] = true; }); return r.filter(function(x) { return !u[x]; }).length; }
+  function ids(list) { return (list || []).map(function(x) { return x.id; }); }
+  function memoIds(d) { return (d.books || []).reduce(function(a, b) { return a.concat(ids(b.memos)); }, []); }
+  return [
+    ['読んだ日', count(remote.readDates || [], local.readDates || []), '日'],
+    ['本', count(ids(remote.books), ids(local.books)), '冊'],
+    ['感想', count(Object.keys(remote.journal || {}), Object.keys(local.journal || {})), '件'],
+    ['メモ', count(memoIds(remote), memoIds(local)), '件']
+  ].filter(function(x) { return x[1] > 0; }).map(function(x) { return x[0] + x[1] + x[2]; }).join('・');
+}
+// スプシの控えを読む（まだ控えがなければ null、確かめられなければ失敗）
+function readRemote(url) {
+  return fetch(url, { redirect: 'follow', cache: 'no-store' })
+    .then(function(r) { return r.text(); })
+    .then(function(t) {
+      var d = JSON.parse(t);
+      if (d.success) { delete d.success; return d; }
+      if (d.error === 'Backupシートがありません' || d.error === 'バックアップデータがありません') return null;
+      throw new Error(d.error || '読み込みに失敗');
+    });
+}
+// 上書きしてよいか調べる。戻り値は失われる記録の内訳（空文字なら上書きしてよい）
+function checkBackup(url) {
+  if (localStorage.getItem('nr_bk_link') === url) return Promise.resolve('');
+  return readRemote(url).then(function(remote) {
+    var lost = remote ? lostRecords(remote, loadData()) : '';
+    if (lost) holdBackup(lost); else trustBackup(url);
+    return lost;
+  });
+}
 function scheduleAutoBackup() {
   if (_nrBkTimer) clearTimeout(_nrBkTimer);
   _nrBkTimer = setTimeout(function() {
     var url = getNrGasUrl(); if (!url) return;
     _nrLastBk = Date.now();
-    var raw = localStorage.getItem(SK); if (!raw || isEmptyData(raw)) return;
-    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: raw, redirect: 'follow' })
-      .then(function(r) { return r.text(); })
-      .then(function(t) { try { var j = JSON.parse(t); if (j.success) localStorage.setItem('nr_last_bk', new Date().toISOString()); } catch(e) {} })
-      .catch(function() {});
+    var first = localStorage.getItem(SK); if (!first || isEmptyData(first)) return;
+    checkBackup(url).then(function(lost) {
+      var raw = localStorage.getItem(SK); if (lost || !raw || isEmptyData(raw)) return;
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: raw, redirect: 'follow' })
+        .then(function(r) { return r.text(); })
+        .then(function(t) { var j = JSON.parse(t); if (j.success) localStorage.setItem('nr_last_bk', new Date().toISOString()); });
+    }).catch(function() {});
   }, Math.max(0, 30000 - (Date.now() - _nrLastBk)));
 }
 function manualNrBackup() {
   var url = getNrGasUrl();
   if (!url) { alert('GAS URLが未設定です'); return; }
-  var raw = localStorage.getItem(SK);
-  fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: raw, redirect: 'follow' })
-    .then(function(r) { return r.text(); })
-    .then(function(t) { var j = JSON.parse(t); alert(j.success ? 'バックアップ完了！' : '失敗: ' + (j.error || '')); if (j.success) localStorage.setItem('nr_last_bk', new Date().toISOString()); })
-    .catch(function(e) { alert('通信エラー: ' + e.message); });
+  function send() {
+    var raw = localStorage.getItem(SK);
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: raw, redirect: 'follow' })
+      .then(function(r) { return r.text(); })
+      .then(function(t) { var j = JSON.parse(t); if (j.success) { localStorage.setItem('nr_last_bk', new Date().toISOString()); trustBackup(url); } alert(j.success ? 'バックアップ完了！' : '失敗: ' + (j.error || '')); })
+      .catch(function(e) { alert('通信エラー: ' + e.message); });
+  }
+  checkBackup(url).then(function(lost) {
+    if (lost && !confirm('スプシに、この端末にない記録があります（' + lost + '）。\n上書きすると、その記録はスプシから消えます。残したいときは「キャンセル」して「復元」を押してください。\n\n上書きしますか？')) return;
+    send();
+  }, function() {
+    if (confirm('スプシの中身を確かめられませんでした。それでも、この端末の内容で上書きしますか？')) send();
+  });
 }
 function restoreNrFromSheets() {
   var url = getNrGasUrl();
   if (!url) { alert('GAS URLが未設定です'); return; }
   if (!confirm('スプシから復元します。現在のデータは上書きされます。')) return;
+  applyRestore(url);
+}
+function applyRestore(url) {
   fetch(url, { redirect: 'follow' })
     .then(function(r) { return r.text(); })
     .then(function(t) {
@@ -303,10 +355,17 @@ function restoreNrFromSheets() {
       if (!d.success) { alert('復元データなし: ' + (d.error || '')); return; }
       delete d.success;
       localStorage.setItem(SK, JSON.stringify(d));
+      trustBackup(url);
       alert('復元完了！ リロードします');
       location.reload();
     })
     .catch(function(e) { alert('通信エラー: ' + e.message); });
+}
+// URLを保存した直後、スプシの方に記録が多ければ復元をすすめる
+function offerRestore(url) {
+  checkBackup(url).then(function(lost) {
+    if (lost && confirm('スプシに、この端末にない記録があります（' + lost + '）。\n今すぐ復元しますか？（この端末の今の記録は上書きされます）')) applyRestore(url);
+  }).catch(function() {});
 }
 function forceUpdateNr() {
   if ('caches' in window) {
@@ -515,6 +574,11 @@ function HomeTab(props) {
       </div>
 
       <div className="scroll" style=${{ padding: '14px 16px 28px' }}>
+        ${getNrGasUrl() && localStorage.getItem('nr_bk_hold') && html`
+          <button className="btn-ghost press" onClick=${props.onSettings} style=${{ marginBottom: '12px', color: 'var(--enji)', fontSize: '12px', lineHeight: '1.6', textAlign: 'left' }}>
+            ☁️ 自動バックアップを止めています。スプシに、この端末にない記録があります（${localStorage.getItem('nr_bk_hold')}）。タップして「📥 復元」
+          </button>
+        `}
         <${MonthCalendar} readSet=${readSet} today=${today} onDay=${onDay} footer=${html`
           <div className="streak-row">
             <span>連続<b className="mincho">${streak}</b>日</span>
@@ -905,7 +969,7 @@ function SettingsModal(props) {
           <p style=${{ fontSize:'12px', fontWeight:'800', color:'#26385a', marginBottom:'4px' }}>☁️ スプシ自動バックアップ</p>
           <p style=${{ fontSize:'11px', color:'#6f7380', lineHeight:'1.5', marginBottom:'12px' }}>データ変更から30秒後に自動バックアップ。</p>
           <input value=${gasInp} onInput=${function(e){setGasInp(e.target.value);}} placeholder="https://script.google.com/macros/s/..." className="inp" style=${{ fontSize:'12px', marginBottom:'10px' }} />
-          <button onClick=${function(){localStorage.setItem('nr_gas_url',gasInp.trim());alert(gasInp.trim()?'URLを保存しました':'URLをクリアしました');}} className="btn-ghost" style=${{ marginBottom:'8px',fontWeight:'700' }}>💾 URLを保存</button>
+          <button onClick=${function(){localStorage.setItem('nr_gas_url',gasInp.trim());alert(gasInp.trim()?'URLを保存しました':'URLをクリアしました');if(gasInp.trim())offerRestore(gasInp.trim());}} className="btn-ghost" style=${{ marginBottom:'8px',fontWeight:'700' }}>💾 URLを保存</button>
           <div style=${{ display:'flex', gap:'8px', marginBottom:'8px' }}>
             <button onClick=${manualNrBackup} className="btn-ghost" style=${{ flex:'1',fontSize:'12px' }}>📤 今すぐバックアップ</button>
             <button onClick=${restoreNrFromSheets} className="btn-ghost" style=${{ flex:'1',fontSize:'12px' }}>📥 復元</button>
@@ -917,7 +981,7 @@ function SettingsModal(props) {
         <p className="lbl" style=${{ marginBottom:'8px' }}>データ管理</p>
         <button onClick=${function(){
           if(confirm('全データをリセットしますか？\nこの操作は取り消せません。')) {
-            onUpdate({readDates:[],books:[],journal:{}});onClose();
+            forgetBackup();onUpdate({readDates:[],books:[],journal:{}});onClose();
           }
         }} className="press" style=${{
           width:'100%', padding:'13px', borderRadius:'16px', marginBottom:'16px',
@@ -941,6 +1005,14 @@ function App() {
   var _cfg = useState(false);  var cfg = _cfg[0], setCfg = _cfg[1];
 
   useEffect(function() { saveData(data); }, [data]);
+
+  // バックアップの状態が変わったら画面を描き直す
+  var _bk = useState(0); var setBk = _bk[1];
+  useEffect(function() {
+    function redraw() { setBk(function(n) { return n + 1; }); }
+    window.addEventListener('nr-bk', redraw);
+    return function() { window.removeEventListener('nr-bk', redraw); };
+  }, []);
 
   var patch = useCallback(function(u) {
     setData(function(p) { return Object.assign({}, p, u); });
