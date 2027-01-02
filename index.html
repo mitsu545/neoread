@@ -490,6 +490,11 @@ function spineColor(id) {
   return c[h % c.length];
 }
 
+// シートの外をタップしたとき：保存していない入力があれば確認してから閉じる
+function closeIfOk(dirty, close) {
+  if (!dirty || confirm('入力した内容は保存されていません。閉じますか？')) close();
+}
+
 /* ════════════════════════════════
    月間カレンダー（読んだ日を藍の丸で塗る）
 ════════════════════════════════ */
@@ -534,8 +539,10 @@ function JournalSheet(props) {
   // 初めて書くときは読中の1冊目を選んでおく（「選ばない」も押せる）
   var _b = useState(props.entry ? (entry.bookId || '') : (reading[0] ? reading[0].id : ''));
   var bookId = _b[0], setBookId = _b[1];
+  var firstBookId = useRef(bookId).current;
+  function backdrop() { closeIfOk(text !== (entry.text || '') || bookId !== firstBookId, props.onClose); }
   return html`
-    <div className="modal-bg" onClick=${props.onClose}>
+    <div className="modal-bg" onClick=${backdrop}>
       <div className="sheet" onClick=${function(e) { e.stopPropagation(); }}>
         <h3 className="mincho sheet-title">${parseInt(today.slice(5, 7), 10)}月${parseInt(today.slice(8), 10)}日の記録<small>${dowOf(today)}曜日</small></h3>
         ${reading.length > 0 && html`
@@ -703,6 +710,7 @@ function ArchiveTab(props) {
   var _memoPrev = useState(null);     var memoPrev = _memoPrev[0], setMemoPrev = _memoPrev[1]; // 撮った写真のプレビュー
   var _listM   = useState(null);      var listM = _listM[0], setListM = _listM[1];             // メモ一覧を開いている本
   var fileRef  = useRef(null);
+  var firstPg  = useRef('');  // メモを開いたときのページ
   var _mTitle  = useState('');        var mTitle = _mTitle[0], setMTitle = _mTitle[1];
   var _mMotive = useState('');        var mMotive = _mMotive[0], setMMotive = _mMotive[1];
   var _mCover  = useState('');        var mCover = _mCover[0], setMCover = _mCover[1];
@@ -769,7 +777,7 @@ function ArchiveTab(props) {
     setMemoTxt(''); setMemoPg(''); setMemoImgs([]); setMemoPrev(null); setMemoM(null);
   }
   // メモを開く（ページは前回のメモのページを初期値に）
-  function openMemo(bk) { var lm = (bk.memos || []).slice(-1)[0]; setMemoPg(lm && lm.page ? String(lm.page) : ''); setMemoM(bk.id); }
+  function openMemo(bk) { var lm = (bk.memos || []).slice(-1)[0]; firstPg.current = lm && lm.page ? String(lm.page) : ''; setMemoPg(firstPg.current); setMemoM(bk.id); }
   function shootFor(bk) { openMemo(bk); fileRef.current.click(); }
   function stepPg(d) { setMemoPg(String(Math.max(1, (parseInt(memoPg, 10) || 0) + d))); }
   function onPhoto(e) {
@@ -803,6 +811,25 @@ function ArchiveTab(props) {
             </svg>`;
         })}
       </div>`;
+  }
+
+  // 外側タップ用：各シートに保存していない入力があるか
+  function tapOutAdd() {
+    if (bookBusy) return;
+    closeIfOk(mTitle || mAuthor || mGenre || mMotive || mCover, closeAdd);
+  }
+  function tapOutMemo() {
+    if (ocrBusy) return;
+    closeIfOk(memoTxt.trim() || memoImgs.length || memoPg !== firstPg.current, closeMemo);
+  }
+  function tapOutEdit() {
+    var b = books.find(function(x) { return x.id === editM; }) || {};
+    closeIfOk(eTitle !== (b.title || '') || eAuthor !== (b.author || '') || eGenre !== (b.genre || '') || eMotive !== (b.motive || '') ||
+      eCover !== (b.coverUrl || '') || eReview !== (b.review || '') || eStar !== (b.rating || 0), function() { setEditM(null); });
+  }
+  function tapOutRate() {
+    var b = books.find(function(x) { return x.id === rateM; }) || {};
+    closeIfOk(rStar !== (b.rating || 0) || rText !== (b.review || ''), function() { setRateM(null); });
   }
 
   var listMap = { reading: reading, queue: queue, done: done };
@@ -895,7 +922,7 @@ function ArchiveTab(props) {
 
       <!-- Add Modal（表紙を撮る or 手入力） -->
       ${manM && html`
-        <div className="modal-bg" onClick=${closeAdd}>
+        <div className="modal-bg" onClick=${tapOutAdd}>
           <div className="sheet" onClick=${function(e){e.stopPropagation();}}>
             <h3 style=${{ fontWeight:'900', fontSize:'16px', marginBottom:'14px' }}>📚 本を追加</h3>
             <button className="act act-pri press" onClick=${function(){coverRef.current.click();}} disabled=${bookBusy} style=${{ width:'100%', marginBottom:'6px', opacity: bookBusy ? '.5' : '1' }}>
@@ -918,7 +945,7 @@ function ArchiveTab(props) {
 
       <!-- Memo Modal -->
       ${memoM && html`
-        <div className="modal-bg" onClick=${closeMemo}>
+        <div className="modal-bg" onClick=${tapOutMemo}>
           <div className="sheet" onClick=${function(e){e.stopPropagation();}}>
             <h3 style=${{ fontWeight:'900', fontSize:'16px', marginBottom:'14px' }}>✏️ 気づきメモ</h3>
             <button className="act act-sec press" onClick=${function(){fileRef.current.click();}} disabled=${ocrBusy} style=${{ width:'100%', marginBottom:'12px', opacity: ocrBusy ? '.5' : '1' }}>
@@ -967,7 +994,7 @@ function ArchiveTab(props) {
 
       <!-- Edit Modal -->
       ${editM && html`
-        <div className="modal-bg" onClick=${function(){setEditM(null);}}>
+        <div className="modal-bg" onClick=${tapOutEdit}>
           <div className="sheet" onClick=${function(e){e.stopPropagation();}}>
             <h3 style=${{ fontWeight:'900', fontSize:'16px', marginBottom:'14px' }}>⚙️ 本の編集</h3>
             <input value=${eTitle} onInput=${function(e){setETitle(e.target.value);}} placeholder="書名 *" className="inp" style=${{ marginBottom:'10px' }} />
@@ -988,7 +1015,7 @@ function ArchiveTab(props) {
 
       <!-- Rate Modal -->
       ${rateM && html`
-        <div className="modal-bg" onClick=${function(){setRateM(null);}}>
+        <div className="modal-bg" onClick=${tapOutRate}>
           <div className="sheet" onClick=${function(e){e.stopPropagation();}}>
             <h3 style=${{ fontWeight:'900', fontSize:'16px', marginBottom:'14px', textAlign:'center' }}>✅ 読了おめでとうございます</h3>
             <div style=${{ marginBottom:'20px' }}><${StarRating} value=${rStar} onChange=${setRStar} /></div>
@@ -1012,7 +1039,7 @@ function SettingsModal(props) {
   var lbkStr = lbk ? new Date(lbk).toLocaleString('ja-JP') : 'なし';
 
   return html`
-    <div className="modal-bg" style=${{ zIndex:'90' }} onClick=${onClose}>
+    <div className="modal-bg" style=${{ zIndex:'90' }} onClick=${function(){ closeIfOk(gasInp.trim() !== getNrGasUrl(), onClose); }}>
       <div className="sheet" onClick=${function(e){e.stopPropagation();}}>
         <h3 style=${{ fontWeight:'900', fontSize:'16px', marginBottom:'18px' }}>⚙️ 設定</h3>
 
